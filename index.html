@@ -3,10 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>English Exam Builder</title>
+  <title>Elsherif Exams Generator</title>
   <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
   <style>
-    :root { --font-size: 9.5pt; }
+    :root {
+      --font-size: 9.5pt;
+      --bg-dark: #0b1120;
+      --card-dark: #131c31;
+      --gold: #f59e0b;
+      --gold-light: #fbbf24;
+      --accent: #2563eb;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -15,7 +22,99 @@
       color: #111827;
     }
 
-    /* Toolbar */
+    /* ================= LANDING PAGE ================= */
+    #landingView {
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #1e293b 0%, var(--bg-dark) 55%);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+      text-align: center;
+    }
+    .brand-badge {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.14);
+      color: var(--gold-light);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    #landingView h1 {
+      font-size: clamp(2rem, 4vw, 3rem);
+      margin: 0 0 12px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    #landingView h1 span { color: var(--gold-light); }
+    #landingView p.subtitle {
+      max-width: 640px;
+      color: #cbd5e1;
+      font-size: 15.5px;
+      line-height: 1.6;
+      margin: 0 0 32px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 42px;
+    }
+    .hero-btn {
+      padding: 12px 22px;
+      border-radius: 8px;
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+    .hero-btn:hover { transform: translateY(-2px); opacity: 0.95; }
+    .hero-btn.primary { background: var(--gold); color: #0f172a; }
+    .hero-btn.secondary { background: #1e293b; color: #f8fafc; border: 1px solid #334155; }
+    .hero-btn.outline { background: transparent; color: var(--gold-light); border: 1px solid var(--gold); }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      max-width: 960px;
+      width: 100%;
+      text-align: left;
+    }
+    .feature-card {
+      background: var(--card-dark);
+      border: 1px solid #1f2937;
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .feature-card h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      color: var(--gold-light);
+    }
+    .feature-card p {
+      margin: 0;
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+    .landing-footer {
+      margin-top: 36px;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    /* ================= APP VIEW ================= */
+    #appView { display: none; }
     .toolbar {
       position: sticky; top: 0; z-index: 20;
       background: #0f172a; color: #fff;
@@ -38,7 +137,6 @@
     .btn.sm { padding: 4px 8px; font-size: 11px; }
     .btn:hover { opacity: .92; }
 
-    /* Main Split Layout */
     .app-body { display: flex; align-items: flex-start; min-height: calc(100vh - 52px); }
 
     /* Editor Sidebar */
@@ -53,7 +151,10 @@
       background: #fff; border: 1px solid #cbd5e1; border-radius: 6px;
       padding: 10px; margin-bottom: 10px;
     }
-    .ed-card h3 { margin: 0 0 8px 0; font-size: 13px; color: #0f172a; display: flex; justify-content: space-between; align-items: center; }
+    .ed-card h3 {
+      margin: 0 0 8px 0; font-size: 13px; color: #0f172a;
+      display: flex; justify-content: space-between; align-items: center;
+    }
     .ed-row { margin-bottom: 6px; }
     .ed-row label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
     .ed-row input[type="text"], .ed-row input[type="number"], .ed-row textarea, .ed-row select {
@@ -112,6 +213,10 @@
     .dotted { border-bottom: 1px dotted #475569; display: inline-block; width: 88%; height: 12px; }
     .opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 2px 0 4px 12px; }
     .ans-tag { color: #059669; font-weight: 700; font-size: calc(var(--font-size) - 0.5pt); margin-left: 4px; }
+    .empty-state {
+      text-align: center; color: #64748b; padding: 60px 20px;
+      border: 2px dashed #cbd5e1; border-radius: 8px; margin: 16px 0;
+    }
 
     /* Footer Grading Table */
     .grade-table {
@@ -123,55 +228,121 @@
 
     @media print {
       body { background: #fff; }
-      .toolbar, .editor-panel { display: none !important; }
+      #landingView, .toolbar, .editor-panel { display: none !important; }
+      #appView { display: block !important; }
       .workspace { padding: 0; }
       .page { box-shadow: none; width: 100%; min-height: auto; padding: 5mm 7mm; }
     }
   </style>
 </head>
 <body>
-  <div class="toolbar">
-    <button class="btn amber" onclick="toggleEditor()">Edit / Build Exam</button>
-    <label>Model:
-      <input id="modelInput" type="text" value="B3" style="width:55px" />
-    </label>
-    <label>Layout:
-      <select id="layoutSelect">
-        <option value="compact-1page">Classic MoE (1-Page, 2 Cols - Landscape)</option>
-        <option value="spacious-2page">Spacious Booklet (1 Col - Portrait)</option>
-      </select>
-    </label>
-    <label>Font:
-      <input id="fontSlider" type="range" min="8" max="13" step="0.5" value="9.5" />
-      <span id="fontVal">9.5pt</span>
-    </label>
-    <label><input id="showListen" type="checkbox" checked /> Listening Text</label>
-    <label><input id="showAnswers" type="checkbox" /> Answer Key</label>
-    <button class="btn secondary" onclick="shuffleModel()">Shuffle</button>
-    <button class="btn secondary" onclick="exportJSON()">Save JSON</button>
-    <button class="btn secondary" onclick="document.getElementById('importFile').click()">Load JSON</button>
-    <input id="importFile" type="file" accept=".json" style="display:none" onchange="importJSON(event)" />
-    <button class="btn" onclick="window.print()">Export PDF</button>
-    <button class="btn green" onclick="downloadDocx()">Export Word</button>
-  </div>
 
-  <div class="app-body">
-    <aside id="editorPanel" class="editor-panel"></aside>
-    <div class="workspace">
-      <div id="paper" class="page landscape"></div>
+  <!-- ================= LANDING PAGE ================= -->
+  <section id="landingView">
+    <div class="brand-badge">Elsherif Education Tools</div>
+    <h1>Elsherif <span>Exams Generator</span></h1>
+    <p class="subtitle">
+      Build custom bilingual (Arabic / English) exams from scratch or load a structured JSON file.
+      Shuffle unlimited models, toggle answer keys, and export print-ready A4 PDFs or editable Word (.docx) files.
+    </p>
+
+    <div class="hero-actions">
+      <button class="hero-btn primary" onclick="startNewExam()">+ Create New Exam</button>
+      <button class="hero-btn secondary" onclick="document.getElementById('landingImportFile').click()">Load JSON File</button>
+      <button class="hero-btn outline" onclick="downloadTemplateJSON()">Download JSON Template</button>
+      <input id="landingImportFile" type="file" accept=".json" style="display:none" onchange="importJSON(event, true)" />
     </div>
-  </div>
+
+    <div class="feature-grid">
+      <div class="feature-card">
+        <h3>1. JSON-First Workflow</h3>
+        <p>Download the clean JSON template, prepare your questions externally or via AI, and upload it in one click.</p>
+      </div>
+      <div class="feature-card">
+        <h3>2. 8 Question Types</h3>
+        <p>Supports MCQ, Correct Form, Reorder, Listening T/F, Reading Comprehension, Word Bank Fill, Punctuate, and Writing.</p>
+      </div>
+      <div class="feature-card">
+        <h3>3. Multi-Model Shuffler</h3>
+        <p>Randomize question order, word banks, and MCQ choices instantly to generate Models A, B, C, and more.</p>
+      </div>
+      <div class="feature-card">
+        <h3>4. Dual PDF &amp; Word Export</h3>
+        <p>Switch between 1-Page Landscape (2 columns) and Portrait Booklet, then print to PDF or download native .docx.</p>
+      </div>
+    </div>
+
+    <div class="landing-footer">Elsherif Exams Generator &bull; Runs 100% locally in your browser</div>
+  </section>
+
+  <!-- ================= APP VIEW ================= -->
+  <section id="appView">
+    <div class="toolbar">
+      <button class="btn secondary" onclick="showLanding()">← Home</button>
+      <button class="btn amber" onclick="toggleEditor()">Edit / Build</button>
+      <label>Model:
+        <input id="modelInput" type="text" value="A" style="width:52px" />
+      </label>
+      <label>Layout:
+        <select id="layoutSelect">
+          <option value="compact-1page">1-Page Landscape (2 Cols)</option>
+          <option value="spacious-2page">Booklet Portrait (1 Col)</option>
+        </select>
+      </label>
+      <label>Font:
+        <input id="fontSlider" type="range" min="8" max="13" step="0.5" value="9.5" />
+        <span id="fontVal">9.5pt</span>
+      </label>
+      <label><input id="showListen" type="checkbox" checked /> Listening Text</label>
+      <label><input id="showAnswers" type="checkbox" /> Answer Key</label>
+      <button class="btn secondary" onclick="shuffleModel()">Shuffle</button>
+      <button class="btn secondary" onclick="downloadTemplateJSON()">Template JSON</button>
+      <button class="btn secondary" onclick="exportJSON()">Save JSON</button>
+      <button class="btn secondary" onclick="document.getElementById('importFile').click()">Load JSON</button>
+      <input id="importFile" type="file" accept=".json" style="display:none" onchange="importJSON(event, false)" />
+      <button class="btn" onclick="window.print()">Export PDF</button>
+      <button class="btn green" onclick="downloadDocx()">Export Word</button>
+    </div>
+
+    <div class="app-body">
+      <aside id="editorPanel" class="editor-panel"></aside>
+      <div class="workspace">
+        <div id="paper" class="page landscape"></div>
+      </div>
+    </div>
+  </section>
 
   <script>
-    const STORAGE_KEY = "english_exam_builder_v2";
+    const STORAGE_KEY = "elsherif_exams_generator_v1";
 
-    const defaultExam = {
+    // Clean blank schema for starting fresh
+    const blankExam = {
       header: {
-        governorate: "محافظة الشرقية",
-        directorate: "إدارة أولاد صقر التعليمية",
+        governorate: "محافظة ...",
+        directorate: "إدارة ...",
         subject: "مادة اللغة الإنجليزية",
-        exam_title: "امتحان نصف العام الدراسي 2027/2026 الدور الأول الصف السادس الابتدائي نموذج B3",
-        model_label: "B3",
+        exam_title: "امتحان الفصل الدراسي ... نموذج A",
+        model_label: "A",
+        time_allowed: "الزمن / ساعة ونصف",
+        show_secret_no: true
+      },
+      settings: {
+        layout: "compact-1page",
+        font_size_pt: 9.5,
+        show_listening_text: true,
+        show_answers: false
+      },
+      sections: []
+    };
+
+    // Full JSON template file demonstrating every supported section type
+    const jsonTemplate = {
+      header: {
+        governorate: "المحافظة",
+        directorate: "الإدارة التعليمية",
+        subject: "مادة اللغة الإنجليزية",
+        exam_title: "عنوان الامتحان - الصف ... نموذج A",
+        model_label: "A",
         time_allowed: "الزمن / ساعة ونصف",
         show_secret_no: true
       },
@@ -183,75 +354,87 @@
       },
       sections: [
         {
-          id: 1, type: "correct_form", marks: 2,
+          id: 1,
+          type: "correct_form",
+          marks: 2,
           title: "Read and write the correct form of the word(s) between brackets.",
           items: [
-            { prompt: "You ________ (mustn't) listen to the teacher carefully.", answer: "must" },
-            { prompt: "________ (Do) you watch the show 3 days ago?", answer: "Did" }
+            { prompt: "Example sentence ________ (wrong_word).", answer: "correct_word" }
           ]
         },
         {
-          id: 2, type: "reorder", marks: 2,
+          id: 2,
+          type: "reorder",
+          marks: 2,
           title: "Put the words in the correct order to make sentences.",
           items: [
-            { words: ["tennis", "outside", "She can", "play"], answer: "She can play tennis outside." },
-            { words: ["plants", "in", "water", "Do", "the", "farmers", "early", "morning", "the?"], answer: "Do the farmers water the plants in the early morning?" }
+            { words: ["word1", "word2", "word3", "word4"], answer: "Correct ordered sentence." }
           ]
         },
         {
-          id: 3, type: "listening_tf", marks: 4,
+          id: 3,
+          type: "listening_tf",
+          marks: 4,
           title: "Listen and write (T) for True or (F) for False.",
-          passage: "Last month, Mona went on a school trip to Wadi El Rayan. On the way, they saw green farms and many beautiful places. Mr. Tarek showed them the waterfalls and the palm trees. Wadi El Rayan is home to rare animals and plants.",
+          passage: "Put the listening script text here.",
           items: [
-            { statement: "Last month, Mona went on a school trip.", answer: "T" },
-            { statement: "On the way to Wadi El Rayan, they saw green farms.", answer: "T" },
-            { statement: "Mr. Tarek showed them the waterfalls and the palm trees.", answer: "T" },
-            { statement: "Wadi El Rayan hurts rare animals and plants.", answer: "F" }
+            { statement: "Example listening statement.", answer: "T" }
           ]
         },
         {
-          id: 4, type: "mcq", marks: 4,
+          id: 4,
+          type: "mcq",
+          marks: 4,
           title: "Choose the correct answer from a, b, c or d.",
           items: [
-            { question: "Sama often ________ her homework at seven.", options: ["do", "does", "done", "doing"], answer: "does" },
-            { question: "Egypt has many valuable treasures ________ the ground.", options: ["next", "beside", "under", "in"], answer: "under" },
-            { question: "She is ________ speak English well.", options: ["able to", "can", "can't", "able"], answer: "able to" },
-            { question: "Osama is ________. He shows respect to everyone.", options: ["messy", "worried", "polite", "nervous"], answer: "polite" }
+            {
+              question: "Example multiple choice question ________.",
+              options: ["option A", "option B", "option C", "option D"],
+              answer: "option A"
+            }
           ]
         },
         {
-          id: 5, type: "reading", marks: 5,
+          id: 5,
+          type: "reading",
+          marks: 5,
           title: "Read the passage then answer the questions:",
-          passage: "We all live in a community and we should all help the people who live in it. When you help as a volunteer, it's a great way to help your community. You can learn new skills, make new friends, and make your neighborhood a better place. We spoke to people in our neighborhood about different ways people can make our community stronger. We can pick up garbage with cousins. Garbage is really annoying. We can use gloves, bags and special sticks to pick up the garbage. The park is a good place to play, so we should keep it clean.",
+          passage: "Put the full reading comprehension passage here.",
           mcq: [
-            { question: 'The underlined word "pick up" means ________.', options: ["boil", "give", "lose", "collect"], answer: "collect" },
-            { question: "We should keep the park ________.", options: ["untidy", "clean", "dirty", "polluted"], answer: "clean" }
+            {
+              question: "Example reading MCQ ________.",
+              options: ["option A", "option B", "option C", "option D"],
+              answer: "option A"
+            }
           ],
           open: [
-            { question: "How is helping your community very useful for you?", answer: "You can learn new skills and make new friends." },
-            { question: "Give a suitable title for this text.", answer: "Helping Our Community" },
-            { question: "What can people do to keep the park clean?", answer: "Pick up garbage using gloves, bags and special sticks." }
+            { question: "Example open-ended question?", answer: "Sample expected answer." }
           ]
         },
         {
-          id: 6, type: "fill_box", marks: 4,
+          id: 6,
+          type: "fill_box",
+          marks: 4,
           title: "Read and complete the text with the words from the box:",
-          word_bank: ["spins", "fishermen", "harvest", "fishing nets"],
-          text: "In the village, people fish using small ________. In the village, some people are ________. Farmers in Salma's village ________ the crops. Hassan's family ________ wool and weaves it on looms.",
-          answer: "fishing nets / fishermen / harvest / spins"
+          word_bank: ["word1", "word2", "word3"],
+          text: "Write text with ________ and ________ blanks here.",
+          answer: "word1 / word2"
         },
         {
-          id: 7, type: "punctuate", marks: 2,
+          id: 7,
+          type: "punctuate",
+          marks: 2,
           title: "Punctuate the following.",
           items: [
-            { prompt: "did hany play football yesterday", answer: "Did Hany play football yesterday?" },
-            { prompt: "yes there is a bank in aswan", answer: "Yes, there is a bank in Aswan." }
+            { prompt: "example unpunctuated sentence", answer: "Example unpunctuated sentence." }
           ]
         },
         {
-          id: 8, type: "writing", marks: 7,
+          id: 8,
+          type: "writing",
+          marks: 7,
           title: "Write a paragraph of SIXTY (60) words about:",
-          topic: "Natural Resources from under the ground",
+          topic: "Topic Title Here",
           lines: 5,
           answer: ""
         }
@@ -265,11 +448,38 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) return JSON.parse(raw);
       } catch (e) {}
-      return JSON.parse(JSON.stringify(defaultExam));
+      return JSON.parse(JSON.stringify(blankExam));
     }
 
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(examData)); } catch (e) {}
+    }
+
+    function showLanding() {
+      document.getElementById("landingView").style.display = "flex";
+      document.getElementById("appView").style.display = "none";
+    }
+
+    function showApp() {
+      document.getElementById("landingView").style.display = "none";
+      document.getElementById("appView").style.display = "block";
+      syncToolbar();
+      renderEditor();
+      render();
+    }
+
+    function startNewExam() {
+      examData = JSON.parse(JSON.stringify(blankExam));
+      saveState();
+      showApp();
+    }
+
+    function syncToolbar() {
+      document.getElementById("modelInput").value = examData.header.model_label || "A";
+      document.getElementById("layoutSelect").value = examData.settings.layout || "compact-1page";
+      document.getElementById("fontSlider").value = examData.settings.font_size_pt || 9.5;
+      document.getElementById("showListen").checked = examData.settings.show_listening_text !== false;
+      document.getElementById("showAnswers").checked = Boolean(examData.settings.show_answers);
     }
 
     function toggleEditor() {
@@ -284,30 +494,48 @@
       return String(str ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
-    function newBlankExam() {
-      if (!confirm("Start a blank exam? (Save JSON first if you want to keep the current one.)")) return;
-      examData = {
-        header: {
-          governorate: "محافظة ...",
-          directorate: "إدارة ...",
-          subject: "مادة اللغة الإنجليزية",
-          exam_title: "امتحان الفصل الدراسي ... نموذج A",
-          model_label: "A",
-          time_allowed: "الزمن / ساعة ونصف",
-          show_secret_no: true
-        },
-        settings: { ...examData.settings },
-        sections: []
-      };
-      document.getElementById("modelInput").value = "A";
-      saveState(); renderEditor(); render();
+    function downloadTemplateJSON() {
+      const blob = new Blob([JSON.stringify(jsonTemplate, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Elsherif_Exam_Template.json";
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
-    function resetDemoExam() {
-      if (!confirm("Restore the Grade 6 Model B3 example?")) return;
-      examData = JSON.parse(JSON.stringify(defaultExam));
-      document.getElementById("modelInput").value = examData.header.model_label;
-      saveState(); renderEditor(); render();
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(examData, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Elsherif_Exam_${examData.header.model_label || "custom"}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJSON(e, openAppAfter) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed.header || !Array.isArray(parsed.sections)) {
+            alert("Invalid exam JSON format. Download the JSON Template to see the required structure.");
+            return;
+          }
+          parsed.settings = parsed.settings || { layout: "compact-1page", font_size_pt: 9.5, show_listening_text: true, show_answers: false };
+          examData = parsed;
+          saveState();
+          if (openAppAfter) showApp();
+          else { syncToolbar(); renderEditor(); render(); }
+        } catch (err) {
+          alert("Could not parse JSON file.");
+        }
+        e.target.value = "";
+      };
+      reader.readAsText(file);
     }
 
     function addSection() {
@@ -366,7 +594,7 @@
     }
 
     function updateSec(secIdx, field, val) {
-      examData.sections[secIdx][field] = field === "marks" || field === "lines" ? Number(val) : val;
+      examData.sections[secIdx][field] = (field === "marks" || field === "lines") ? Number(val) : val;
       saveState(); render();
     }
 
@@ -384,11 +612,6 @@
       const panel = document.getElementById("editorPanel");
       const h = examData.header;
       let html = `
-        <div style="display:flex;gap:6px;margin-bottom:10px;">
-          <button class="btn secondary sm" onclick="newBlankExam()">+ Blank Exam</button>
-          <button class="btn secondary sm" onclick="resetDemoExam()">Reset Grade 6 B3</button>
-        </div>
-
         <div class="ed-card">
           <h3>Exam Header</h3>
           <div class="ed-grid2">
@@ -438,7 +661,7 @@
         `;
 
         if (sec.type === "correct_form") {
-          sec.items.forEach((it, i) => {
+          (sec.items || []).forEach((it, i) => {
             html += `<div class="item-box">
               <div class="ed-row"><label>Sentence ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
               <input type="text" value="${esc(it.prompt)}" oninput="updateItem(${sIdx}, null, ${i}, 'prompt', this.value)"></div>
@@ -447,7 +670,7 @@
           });
           html += `<button class="btn sm" onclick="addItem(${sIdx})">+ Add Item</button>`;
         } else if (sec.type === "reorder") {
-          sec.items.forEach((it, i) => {
+          (sec.items || []).forEach((it, i) => {
             html += `<div class="item-box">
               <div class="ed-row"><label>Words (comma-separated) ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
               <input type="text" value="${esc((it.words||[]).join(', '))}" oninput="updateItem(${sIdx}, null, ${i}, 'words', this.value)"></div>
@@ -457,7 +680,7 @@
           html += `<button class="btn sm" onclick="addItem(${sIdx})">+ Add Item</button>`;
         } else if (sec.type === "listening_tf") {
           html += `<div class="ed-row"><label>Listening Passage</label><textarea rows="3" oninput="updateSec(${sIdx}, 'passage', this.value)">${esc(sec.passage)}</textarea></div>`;
-          sec.items.forEach((it, i) => {
+          (sec.items || []).forEach((it, i) => {
             html += `<div class="item-box">
               <div class="ed-row"><label>Statement ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
               <input type="text" value="${esc(it.statement)}" oninput="updateItem(${sIdx}, null, ${i}, 'statement', this.value)"></div>
@@ -466,7 +689,7 @@
           });
           html += `<button class="btn sm" onclick="addItem(${sIdx})">+ Add Item</button>`;
         } else if (sec.type === "mcq") {
-          sec.items.forEach((it, i) => {
+          (sec.items || []).forEach((it, i) => {
             html += `<div class="item-box">
               <div class="ed-row"><label>Question ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
               <input type="text" value="${esc(it.question)}" oninput="updateItem(${sIdx}, null, ${i}, 'question', this.value)"></div>
@@ -501,7 +724,7 @@
           html += `<div class="ed-row"><label>Text with Blanks</label><textarea rows="3" oninput="updateSec(${sIdx}, 'text', this.value)">${esc(sec.text)}</textarea></div>`;
           html += `<div class="ed-row"><label>Answer Key</label><input type="text" value="${esc(sec.answer)}" oninput="updateSec(${sIdx}, 'answer', this.value)"></div>`;
         } else if (sec.type === "punctuate") {
-          sec.items.forEach((it, i) => {
+          (sec.items || []).forEach((it, i) => {
             html += `<div class="item-box">
               <div class="ed-row"><label>Sentence ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
               <input type="text" value="${esc(it.prompt)}" oninput="updateItem(${sIdx}, null, ${i}, 'prompt', this.value)"></div>
@@ -529,36 +752,12 @@
 
     function shuffleModel() {
       for (const sec of examData.sections) {
-        if (["correct_form", "reorder", "listening_tf", "punctuate"].includes(sec.type)) shuffleArray(sec.items);
-        else if (sec.type === "mcq") { shuffleArray(sec.items); sec.items.forEach(item => shuffleArray(item.options)); }
-        else if (sec.type === "reading") (sec.mcq || []).forEach(item => shuffleArray(item.options));
-        else if (sec.type === "fill_box") shuffleArray(sec.word_bank);
+        if (["correct_form", "reorder", "listening_tf", "punctuate"].includes(sec.type)) shuffleArray(sec.items || []);
+        else if (sec.type === "mcq") { shuffleArray(sec.items || []); (sec.items || []).forEach(item => shuffleArray(item.options || [])); }
+        else if (sec.type === "reading") (sec.mcq || []).forEach(item => shuffleArray(item.options || []));
+        else if (sec.type === "fill_box") shuffleArray(sec.word_bank || []);
       }
       saveState(); renderEditor(); render();
-    }
-
-    function exportJSON() {
-      const blob = new Blob([JSON.stringify(examData, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Exam_${examData.header.model_label || "custom"}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function importJSON(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        try {
-          examData = JSON.parse(ev.target.result);
-          document.getElementById("modelInput").value = examData.header.model_label || "A";
-          saveState(); renderEditor(); render();
-        } catch (err) { alert("Invalid JSON file."); }
-      };
-      reader.readAsText(file);
     }
 
     function render() {
@@ -604,9 +803,15 @@
           <div class="left">${esc(h.time_allowed)}<br>رقم الجلوس / ........<br>${h.show_secret_no ? "الرقم السري / ........" : ""}</div>
         </div>
         <div class="student-strip">اسم الطالب / ....................................................................................</div>
-        <div class="questions ${layout}">
       `;
 
+      if (!examData.sections.length) {
+        html += `<div class="empty-state"><strong>No questions yet.</strong><br>Use the <strong>+ Add Question</strong> builder on the left or click <strong>Load JSON</strong> to import an exam.</div>`;
+        paperEl.innerHTML = html;
+        return;
+      }
+
+      html += `<div class="questions ${layout}">`;
       const letters = ["a", "b", "c", "d"];
       for (const sec of examData.sections) {
         html += `<div class="section"><div class="sec-title">${sec.id}- ${esc(sec.title)}</div>`;
@@ -663,6 +868,10 @@
     }
 
     async function downloadDocx() {
+      if (!examData.sections.length) {
+        alert("Add at least one question before exporting to Word.");
+        return;
+      }
       const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, PageOrientation } = window.docx;
       const h = examData.header;
       const modelVal = h.model_label || "A";
@@ -761,7 +970,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `English_Exam_${modelVal}.docx`;
+      a.download = `Elsherif_Exam_${modelVal}.docx`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -769,14 +978,6 @@
     ["layoutSelect", "fontSlider", "showListen", "showAnswers", "modelInput"].forEach(id =>
       document.getElementById(id).addEventListener("input", render)
     );
-    document.getElementById("modelInput").value = examData.header.model_label || "B3";
-    document.getElementById("layoutSelect").value = examData.settings.layout || "compact-1page";
-    document.getElementById("fontSlider").value = examData.settings.font_size_pt || 9.5;
-    document.getElementById("showListen").checked = examData.settings.show_listening_text !== false;
-    document.getElementById("showAnswers").checked = Boolean(examData.settings.show_answers);
-
-    renderEditor();
-    render();
   </script>
 </body>
 </html>
