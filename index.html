@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>English Exam Generator</title>
+  <!-- Browser-side Word (.docx) generator -->
+  <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+  <style>
+    :root { --font-size: 9.5pt; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      position: sticky; top: 0; z-index: 10;
+      background: #0f172a; color: #fff;
+      padding: 10px 16px;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,.25);
+    }
+    .toolbar label { font-size: 12px; display: flex; align-items: center; gap: 6px; }
+    .toolbar input[type="text"], .toolbar select {
+      padding: 4px 8px; border-radius: 4px; border: none; font-size: 12px;
+    }
+    .btn {
+      background: #2563eb; color: #fff; border: none; border-radius: 5px;
+      padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn.secondary { background: #475569; }
+    .btn.green { background: #059669; }
+    .btn:hover { opacity: .92; }
+
+    /* A4 Sheet */
+    .workspace { padding: 18px; display: flex; justify-content: center; overflow-x: auto; }
+    .page {
+      width: 210mm; min-height: 297mm; background: #fff;
+      padding: 10mm 11mm; box-shadow: 0 4px 16px rgba(0,0,0,.18);
+      font-size: var(--font-size); line-height: 1.32;
+    }
+
+    /* Header */
+    .exam-header {
+      display: grid; grid-template-columns: 1fr 1.6fr 1fr;
+      border: 1.5px solid #111; padding: 6px 8px; margin-bottom: 6px;
+      direction: rtl; text-align: center; align-items: center;
+    }
+    .exam-header .right { text-align: right; font-weight: 700; }
+    .exam-header .mid { font-weight: 800; font-size: calc(var(--font-size) + 1pt); }
+    .exam-header .left { text-align: center; font-size: calc(var(--font-size) - 0.5pt); }
+    .student-strip {
+      direction: rtl; border: 1px solid #333; padding: 4px 10px; margin-bottom: 8px;
+      font-weight: 600; font-size: var(--font-size);
+    }
+
+    /* Layouts */
+    .questions.compact-1page {
+      column-count: 2; column-gap: 14px; column-rule: 1px dashed #cbd5e1;
+    }
+    .questions.spacious-2page {
+      column-count: 1; font-size: calc(var(--font-size) + 1.5pt); line-height: 1.6;
+    }
+    .section { break-inside: avoid; margin-bottom: 9px; }
+    .sec-title { font-weight: 800; margin-bottom: 3px; color: #0f172a; }
+    .box {
+      border: 1px solid #334155; background: #f8fafc;
+      padding: 5px 7px; margin: 4px 0; border-radius: 3px;
+    }
+    .word-bank {
+      border: 1.2px solid #111; background: #f1f5f9;
+      text-align: center; font-weight: 700; padding: 4px; margin: 4px 0;
+    }
+    .line { border-bottom: 1px solid #475569; height: 15px; margin: 4px 0; }
+    .dotted { border-bottom: 1px dotted #475569; display: inline-block; width: 88%; height: 12px; }
+    .opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 2px 0 4px 12px; }
+
+    /* Footer Grading Table */
+    .grade-table {
+      width: 100%; border-collapse: collapse; margin-top: 10px; text-align: center;
+      font-size: calc(var(--font-size) - 0.5pt);
+    }
+    .grade-table th, .grade-table td { border: 1px solid #111; padding: 3px 4px; }
+    .grade-table th { background: #e5e7eb; }
+
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none !important; }
+      .workspace { padding: 0; }
+      .page { box-shadow: none; width: 100%; min-height: auto; padding: 6mm 8mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <label>Model:
+      <input id="modelInput" type="text" value="B3" style="width:60px" />
+    </label>
+    <label>Layout:
+      <select id="layoutSelect">
+        <option value="compact-1page">Classic MoE (1-Page, 2 Cols)</option>
+        <option value="spacious-2page">Spacious Booklet (1 Col)</option>
+      </select>
+    </label>
+    <label>Font:
+      <input id="fontSlider" type="range" min="8" max="13" step="0.5" value="9.5" />
+      <span id="fontVal">9.5pt</span>
+    </label>
+    <label>
+      <input id="showListen" type="checkbox" checked /> Show Listening Text
+    </label>
+    <button class="btn secondary" onclick="shuffleModel()">Shuffle New Model</button>
+    <button class="btn" onclick="window.print()">Export PDF (Print)</button>
+    <button class="btn green" onclick="downloadDocx()">Export Word (.docx)</button>
+  </div>
+
+  <div class="workspace">
+    <div id="paper" class="page"></div>
+  </div>
+
+  <script>
+    const examData = {
+      header: {
+        top_banner: "امتحانات نصف العام 2027/2026 الدور الأول",
+        governorate: "محافظة الشرقية",
+        directorate: "إدارة أولاد صقر التعليمية",
+        subject: "مادة اللغة الإنجليزية",
+        exam_title: "امتحان نصف العام الدراسي 2027/2026 الدور الأول الصف السادس الابتدائي نموذج B3",
+        model_label: "B3",
+        time_allowed: "الزمن / ساعة ونصف",
+        show_secret_no: true
+      },
+      settings: {
+        layout: "compact-1page",
+        font_size_pt: 9.5,
+        show_listening_text: true
+      },
+      sections: [
+        {
+          id: 1,
+          type: "correct_form",
+          title: "Read and write the correct form of the word(s) between brackets.",
+          marks: 2,
+          items: [
+            { prompt: "You ________ (mustn't) listen to the teacher carefully." },
+            { prompt: "________ (Do) you watch the show 3 days ago?" }
+          ]
+        },
+        {
+          id: 2,
+          type: "reorder",
+          title: "Put the words in the correct order to make sentences.",
+          marks: 2,
+          items: [
+            { words: ["tennis", "outside", "She can", "play"] },
+            { words: ["plants", "in", "water", "Do", "the", "farmers", "early", "morning", "the?"] }
+          ]
+        },
+        {
+          id: 3,
+          type: "listening_tf",
+          title: "Listen and write (T) for True or (F) for False.",
+          marks: 4,
+          passage: "Last month, Mona went on a school trip to Wadi El Rayan. On the way, they saw green farms and many beautiful places. Mr. Tarek showed them the waterfalls and the palm trees. Wadi El Rayan is home to rare animals and plants.",
+          items: [
+            { statement: "Last month, Mona went on a school trip." },
+            { statement: "On the way to Wadi El Rayan, they saw green farms." },
+            { statement: "Mr. Tarek showed them the waterfalls and the palm trees." },
+            { statement: "Wadi El Rayan hurts rare animals and plants." }
+          ]
+        },
+        {
+          id: 4,
+          type: "mcq",
+          title: "Choose the correct answer from a, b, c or d.",
+          marks: 4,
+          items: [
+            { question: "Sama often ________ her homework at seven.", options: ["do", "does", "done", "doing"] },
+            { question: "Egypt has many valuable treasures ________ the ground.", options: ["next", "beside", "under", "in"] },
+            { question: "She is ________ speak English well.", options: ["able to", "can", "can't", "able"] },
+            { question: "Osama is ________. He shows respect to everyone.", options: ["messy", "worried", "polite", "nervous"] }
+          ]
+        },
+        {
+          id: 5,
+          type: "reading",
+          title: "Read the passage then answer the questions:",
+          marks: 5,
+          passage: "We all live in a community and we should all help the people who live in it. When you help as a volunteer, it's a great way to help your community. You can learn new skills, make new friends, and make your neighborhood a better place. We spoke to people in our neighborhood about different ways people can make our community stronger. We can pick up garbage with cousins. Garbage is really annoying. We can use gloves, bags and special sticks to pick up the garbage. The park is a good place to play, so we should keep it clean.",
+          mcq: [
+            { question: 'The underlined word "pick up" means ________.', options: ["boil", "give", "lose", "collect"] },
+            { question: "We should keep the park ________.", options: ["untidy", "clean", "dirty", "polluted"] }
+          ],
+          open: [
+            { question: "How is helping your community very useful for you?" },
+            { question: "Give a suitable title for this text." },
+            { question: "What can people do to keep the park clean?" }
+          ]
+        },
+        {
+          id: 6,
+          type: "fill_box",
+          title: "Read and complete the text with the words from the box:",
+          marks: 4,
+          word_bank: ["spins", "fishermen", "harvest", "fishing nets"],
+          text: "In the village, people fish using small ________. In the village, some people are ________. Farmers in Salma's village ________ the crops. Hassan's family ________ wool and weaves it on looms."
+        },
+        {
+          id: 7,
+          type: "punctuate",
+          title: "Punctuate the following.",
+          marks: 2,
+          items: [
+            { prompt: "did hany play football yesterday" },
+            { prompt: "yes there is a bank in aswan" }
+          ]
+        },
+        {
+          id: 8,
+          type: "writing",
+          title: "Write a paragraph of SIXTY (60) words about:",
+          marks: 7,
+          topic: "Natural Resources from under the ground",
+          lines: 5
+        }
+      ]
+    };
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    function shuffleModel() {
+      for (const sec of examData.sections) {
+        if (["correct_form", "reorder", "listening_tf", "punctuate"].includes(sec.type)) {
+          shuffleArray(sec.items);
+        } else if (sec.type === "mcq") {
+          shuffleArray(sec.items);
+          sec.items.forEach(item => shuffleArray(item.options));
+        } else if (sec.type === "reading") {
+          sec.mcq.forEach(item => shuffleArray(item.options));
+        } else if (sec.type === "fill_box") {
+          shuffleArray(sec.word_bank);
+        }
+      }
+      render();
+    }
+
+    function render() {
+      const layout = document.getElementById("layoutSelect").value;
+      const fontPt = document.getElementById("fontSlider").value;
+      const showListen = document.getElementById("showListen").checked;
+      const modelVal = document.getElementById("modelInput").value.trim() || "B3";
+
+      examData.settings.layout = layout;
+      examData.settings.font_size_pt = parseFloat(fontPt);
+      examData.settings.show_listening_text = showListen;
+      examData.header.model_label = modelVal;
+      document.documentElement.style.setProperty("--font-size", fontPt + "pt");
+      document.getElementById("fontVal").textContent = fontPt + "pt";
+
+      const h = examData.header;
+      const titleText = h.exam_title.replace(/نموذج\s+\S+/, "نموذج " + modelVal);
+
+      let html = `
+        <div class="exam-header">
+          <div class="right">${h.governorate}<br>${h.directorate}<br>${h.subject}</div>
+          <div class="mid">${titleText}</div>
+          <div class="left">${h.time_allowed}<br>رقم الجلوس / ........<br>${h.show_secret_no ? "الرقم السري / ........" : ""}</div>
+        </div>
+        <div class="student-strip">اسم الطالب / ....................................................................................</div>
+        <div class="questions ${layout}">
+      `;
+
+      const letters = ["a", "b", "c", "d"];
+      for (const sec of examData.sections) {
+        html += `<div class="section"><div class="sec-title">${sec.id}- ${sec.title}</div>`;
+
+        if (sec.type === "correct_form") {
+          sec.items.forEach((it, i) => html += `<div>${i + 1}- ${it.prompt}</div>`);
+        } else if (sec.type === "reorder") {
+          sec.items.forEach((it, i) => html += `<div>${i + 1}- ${it.words.join(" - ")}<br><span class="dotted"></span></div>`);
+        } else if (sec.type === "listening_tf") {
+          if (showListen && sec.passage) {
+            html += `<div class="box"><em>${sec.passage}</em></div>`;
+          }
+          sec.items.forEach((it, i) => {
+            html += `<div style="display:flex;justify-content:space-between;gap:6px;"><span>${i + 1}- ${it.statement}</span><span>(........)</span></div>`;
+          });
+        } else if (sec.type === "mcq") {
+          sec.items.forEach((it, i) => {
+            html += `<div>${i + 1}- ${it.question}</div><div class="opts">` +
+              it.options.map((o, idx) => `<span>${letters[idx]}) ${o}</span>`).join("") + `</div>`;
+          });
+        } else if (sec.type === "reading") {
+          html += `<div class="box">${sec.passage}</div>`;
+          html += `<div><strong>A) Choose the correct answer from a, b, c, or d:</strong></div>`;
+          sec.mcq.forEach((it, i) => {
+            html += `<div>${i + 1}- ${it.question}</div><div class="opts">` +
+              it.options.map((o, idx) => `<span>${letters[idx]}) ${o}</span>`).join("") + `</div>`;
+          });
+          html += `<div style="margin-top:4px;"><strong>B) Answer the following questions:</strong></div>`;
+          sec.open.forEach((it, i) => {
+            html += `<div>${sec.mcq.length + i + 1}- ${it.question}<br><span class="dotted"></span></div>`;
+          });
+        } else if (sec.type === "fill_box") {
+          html += `<div class="word-bank">( ${sec.word_bank.join(" - ")} )</div><div>${sec.text}</div>`;
+        } else if (sec.type === "punctuate") {
+          sec.items.forEach((it, i) => html += `<div>${i + 1}- ${it.prompt}<br><span class="dotted"></span></div>`);
+        } else if (sec.type === "writing") {
+          html += `<div style="font-weight:700;text-align:center;margin:2px 0;">${sec.topic}</div>`;
+          for (let l = 0; l < (sec.lines || 5); l++) html += `<div class="line"></div>`;
+        }
+        html += `</div>`;
+      }
+
+      const totalMarks = examData.sections.reduce((acc, s) => acc + (s.marks || 0), 0);
+      html += `</div><table class="grade-table"><tr>` +
+        examData.sections.map(s => `<th>Question ${s.id}</th>`).join("") +
+        `<th>Total</th></tr><tr>` +
+        examData.sections.map(s => `<td>/ ${s.marks || ""}</td>`).join("") +
+        `<td><strong>/ ${totalMarks}</strong></td></tr></table>`;
+
+      document.getElementById("paper").innerHTML = html;
+    }
+
+    async function downloadDocx() {
+      const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType } = window.docx;
+      const h = examData.header;
+      const modelVal = h.model_label || "B3";
+      const sizeHalfPt = Math.round(examData.settings.font_size_pt * 2);
+      const children = [];
+
+      // Header Table
+      children.push(new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: [
+          new TableRow({
+            children: [
+              new TableCell({
+                children: [new Paragraph({ alignment: AlignmentType.CENTER, bidirectional: true, children: [new TextRun({ text: `${h.time_allowed}\nرقم الجلوس: .......\nالرقم السري: .......`, size: sizeHalfPt - 1 })] })]
+              }),
+              new TableCell({
+                children: [new Paragraph({ alignment: AlignmentType.CENTER, bidirectional: true, children: [new TextRun({ text: h.exam_title.replace(/نموذج\s+\S+/, "نموذج " + modelVal), bold: true, size: sizeHalfPt + 2 })] })]
+              }),
+              new TableCell({
+                children: [new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, children: [new TextRun({ text: `${h.governorate}\n${h.directorate}\n${h.subject}`, bold: true, size: sizeHalfPt })] })]
+              })
+            ]
+          })
+        ]
+      }));
+
+      children.push(new Paragraph({
+        alignment: AlignmentType.RIGHT,
+        bidirectional: true,
+        spacing: { before: 80, after: 100 },
+        children: [new TextRun({ text: "اسم الطالب: ........................................................................", bold: true, size: sizeHalfPt })]
+      }));
+
+      const letters = ["a", "b", "c", "d"];
+      for (const sec of examData.sections) {
+        children.push(new Paragraph({
+          spacing: { before: 80, after: 40 },
+          children: [new TextRun({ text: `${sec.id}- ${sec.title}`, bold: true, size: sizeHalfPt + 1 })]
+        }));
+
+        if (sec.type === "correct_form") {
+          sec.items.forEach((it, i) => children.push(new Paragraph({ children: [new TextRun({ text: `   ${i + 1}- ${it.prompt}`, size: sizeHalfPt })] })));
+        } else if (sec.type === "reorder") {
+          sec.items.forEach((it, i) => {
+            children.push(new Paragraph({ children: [new TextRun({ text: `   ${i + 1}- ${it.words.join(" - ")}`, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
+          });
+        } else if (sec.type === "listening_tf") {
+          if (examData.settings.show_listening_text && sec.passage) {
+            children.push(new Paragraph({ children: [new TextRun({ text: `Listening Text: ${sec.passage}`, italics: true, size: sizeHalfPt - 1 })] }));
+          }
+          sec.items.forEach((it, i) => children.push(new Paragraph({ children: [new TextRun({ text: `   ${i + 1}- ${it.statement}   ( ........ )`, size: sizeHalfPt })] })));
+        } else if (sec.type === "mcq") {
+          sec.items.forEach((it, i) => {
+            children.push(new Paragraph({ children: [new TextRun({ text: `   ${i + 1}- ${it.question}`, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ children: [new TextRun({ text: "      " + it.options.map((o, idx) => `${letters[idx]}) ${o}`).join("     "), size: sizeHalfPt - 1 })] }));
+          });
+        } else if (sec.type === "reading") {
+          children.push(new Paragraph({ children: [new TextRun({ text: sec.passage, size: sizeHalfPt - 1 })] }));
+          children.push(new Paragraph({ children: [new TextRun({ text: "A) Choose the correct answer from a, b, c, or d:", bold: true, size: sizeHalfPt })] }));
+          sec.mcq.forEach((it, i) => {
+            children.push(new Paragraph({ children: [new TextRun({ text: `   ${i + 1}- ${it.question}`, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ children: [new TextRun({ text: "      " + it.options.map((o, idx) => `${letters[idx]}) ${o}`).join("     "), size: sizeHalfPt - 1 })] }));
+          });
+          children.push(new Paragraph({ children: [new TextRun({ text: "B) Answer the following questions:", bold: true, size: sizeHalfPt })] }));
+          sec.open.forEach((it, i) => {
+            children.push(new Paragraph({ children: [new TextRun({ text: `   ${sec.mcq.length + i + 1}- ${it.question}`, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
+          });
+        } else if (sec.type === "fill_box") {
+          children.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `( ${sec.word_bank.join(" - ")} )`, bold: true, size: sizeHalfPt })] }));
+          children.push(new Paragraph({ children: [new TextRun({ text: `   ${sec.text}`, size: sizeHalfPt })] }));
+        } else if (sec.type === "punctuate") {
+          sec.items.forEach((it, i) => {
+            children.push(new Paragraph({ children: [new TextRun({ text: `   ${i + 1}- ${it.prompt}`, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
+          });
+        } else if (sec.type === "writing") {
+          children.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: sec.topic, bold: true, size: sizeHalfPt })] }));
+          for (let l = 0; l < (sec.lines || 5); l++) {
+            children.push(new Paragraph({ children: [new TextRun({ text: "________________________________________________________________________________", size: sizeHalfPt - 1 })] }));
+          }
+        }
+      }
+
+      // Grading Table
+      const totalMarks = examData.sections.reduce((acc, s) => acc + (s.marks || 0), 0);
+      children.push(new Paragraph({ text: "" }));
+      children.push(new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: [
+          new TableRow({
+            children: [
+              ...examData.sections.map(s => new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `Q${s.id}`, bold: true, size: sizeHalfPt - 1 })] })] })),
+              new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Total", bold: true, size: sizeHalfPt - 1 })] })] })
+            ]
+          }),
+          new TableRow({
+            children: [
+              ...examData.sections.map(s => new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `/ ${s.marks}`, size: sizeHalfPt - 1 })] })] })),
+              new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `/ ${totalMarks}`, bold: true, size: sizeHalfPt - 1 })] })] })
+            ]
+          })
+        ]
+      }));
+
+      const doc = new Document({ sections: [{ children }] });
+      const blob = await Packer.toBlob(doc);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `English_Exam_${modelVal}.docx`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    ["layoutSelect", "fontSlider", "showListen", "modelInput"].forEach(id =>
+      document.getElementById(id).addEventListener("input", render)
+    );
+    render();
+  </script>
+</body>
+</html>
