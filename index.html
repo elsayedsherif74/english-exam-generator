@@ -43,6 +43,10 @@
       padding: 10mm 11mm; box-shadow: 0 4px 16px rgba(0,0,0,.18);
       font-size: var(--font-size); line-height: 1.32;
     }
+    .page.landscape {
+      width: 297mm; min-height: 210mm;
+      padding: 8mm 10mm;
+    }
 
     /* Header */
     .exam-header {
@@ -91,7 +95,7 @@
       body { background: #fff; }
       .toolbar { display: none !important; }
       .workspace { padding: 0; }
-      .page { box-shadow: none; width: 100%; min-height: auto; padding: 6mm 8mm; }
+      .page { box-shadow: none; width: 100%; min-height: auto; padding: 5mm 7mm; }
     }
   </style>
 </head>
@@ -102,8 +106,8 @@
     </label>
     <label>Layout:
       <select id="layoutSelect">
-        <option value="compact-1page">Classic MoE (1-Page, 2 Cols)</option>
-        <option value="spacious-2page">Spacious Booklet (1 Col)</option>
+        <option value="compact-1page">Classic MoE (1-Page, 2 Cols - Landscape)</option>
+        <option value="spacious-2page">Spacious Booklet (1 Col - Portrait)</option>
       </select>
     </label>
     <label>Font:
@@ -119,7 +123,7 @@
   </div>
 
   <div class="workspace">
-    <div id="paper" class="page"></div>
+    <div id="paper" class="page landscape"></div>
   </div>
 
   <script>
@@ -259,6 +263,22 @@
       const showListen = document.getElementById("showListen").checked;
       const modelVal = document.getElementById("modelInput").value.trim() || "B3";
 
+      const paperEl = document.getElementById("paper");
+      let pageStyle = document.getElementById("dynamicPageStyle");
+      if (!pageStyle) {
+        pageStyle = document.createElement("style");
+        pageStyle.id = "dynamicPageStyle";
+        document.head.appendChild(pageStyle);
+      }
+
+      if (layout === "compact-1page") {
+        paperEl.classList.add("landscape");
+        pageStyle.textContent = "@page { size: A4 landscape; margin: 5mm; }";
+      } else {
+        paperEl.classList.remove("landscape");
+        pageStyle.textContent = "@page { size: A4 portrait; margin: 8mm; }";
+      }
+
       examData.settings.layout = layout;
       examData.settings.font_size_pt = parseFloat(fontPt);
       examData.settings.show_listening_text = showListen;
@@ -328,14 +348,15 @@
         examData.sections.map(s => `<td>/ ${s.marks || ""}</td>`).join("") +
         `<td><strong>/ ${totalMarks}</strong></td></tr></table>`;
 
-      document.getElementById("paper").innerHTML = html;
+      paperEl.innerHTML = html;
     }
 
     async function downloadDocx() {
-      const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType } = window.docx;
+      const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, PageOrientation } = window.docx;
       const h = examData.header;
       const modelVal = h.model_label || "B3";
       const sizeHalfPt = Math.round(examData.settings.font_size_pt * 2);
+      const isLandscape = examData.settings.layout === "compact-1page";
       const children = [];
 
       // Header Table
@@ -438,7 +459,20 @@
         ]
       }));
 
-      const doc = new Document({ sections: [{ children }] });
+      const doc = new Document({
+        sections: [{
+          properties: {
+            page: {
+              size: {
+                orientation: isLandscape ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT
+              },
+              margin: { top: 450, bottom: 450, left: 500, right: 500 }
+            }
+          },
+          children
+        }]
+      });
+
       const blob = await Packer.toBlob(doc);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
