@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Elsherif Exams Generator</title>
+  <title>Elsherif Exam Studio</title>
   <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
   <style>
     :root {
-      --font-size: 9.5pt;
+      --font-size: 9pt;
       --bg-dark: #0b1120;
       --card-dark: #131c31;
       --gold: #f59e0b;
@@ -174,44 +174,49 @@
     .page {
       width: 210mm; min-height: 297mm; background: #fff;
       padding: 10mm 11mm; box-shadow: 0 4px 16px rgba(0,0,0,.18);
-      font-size: var(--font-size); line-height: 1.32;
+      font-size: var(--font-size); line-height: 1.24;
     }
-    .page.landscape { width: 297mm; min-height: 210mm; padding: 8mm 10mm; }
+    .page.landscape {
+      width: 297mm; min-height: 210mm;
+      padding: 5mm 7mm;
+      line-height: 1.16;
+    }
 
     /* Exam Header */
     .exam-header {
       display: grid; grid-template-columns: 1fr 1.6fr 1fr;
-      border: 1.5px solid #111; padding: 6px 8px; margin-bottom: 6px;
+      border: 1.5px solid #111; padding: 4px 7px; margin-bottom: 4px;
       direction: rtl; text-align: center; align-items: center;
     }
     .exam-header .right { text-align: right; font-weight: 700; }
-    .exam-header .mid { font-weight: 800; font-size: calc(var(--font-size) + 1pt); }
+    .exam-header .mid { font-weight: 800; font-size: calc(var(--font-size) + 0.8pt); }
     .exam-header .left { text-align: center; font-size: calc(var(--font-size) - 0.5pt); }
     .student-strip {
-      direction: rtl; border: 1px solid #333; padding: 4px 10px; margin-bottom: 8px;
+      direction: rtl; border: 1px solid #333; padding: 2px 8px; margin-bottom: 5px;
       font-weight: 600; font-size: var(--font-size);
     }
 
     /* Exam Layouts */
     .questions.compact-1page {
-      column-count: 2; column-gap: 14px; column-rule: 1px dashed #cbd5e1;
+      column-count: 2; column-gap: 12px; column-rule: 1px dashed #cbd5e1;
+      column-fill: balance;
     }
     .questions.spacious-2page {
-      column-count: 1; font-size: calc(var(--font-size) + 1.5pt); line-height: 1.6;
+      column-count: 1; font-size: calc(var(--font-size) + 1.5pt); line-height: 1.55;
     }
-    .section { break-inside: avoid; margin-bottom: 9px; }
-    .sec-title { font-weight: 800; margin-bottom: 3px; color: #0f172a; }
+    .section { break-inside: avoid; margin-bottom: 5px; }
+    .sec-title { font-weight: 800; margin-bottom: 2px; color: #0f172a; }
     .box {
       border: 1px solid #334155; background: #f8fafc;
-      padding: 5px 7px; margin: 4px 0; border-radius: 3px;
+      padding: 3px 6px; margin: 2px 0; border-radius: 3px;
     }
     .word-bank {
       border: 1.2px solid #111; background: #f1f5f9;
-      text-align: center; font-weight: 700; padding: 4px; margin: 4px 0;
+      text-align: center; font-weight: 700; padding: 2px 4px; margin: 2px 0;
     }
-    .line { border-bottom: 1px solid #475569; height: 15px; margin: 4px 0; }
-    .dotted { border-bottom: 1px dotted #475569; display: inline-block; width: 88%; height: 12px; }
-    .opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 2px 0 4px 12px; }
+    .line { border-bottom: 1px solid #475569; height: 11px; margin: 2px 0; }
+    .dotted { border-bottom: 1px dotted #475569; display: inline-block; width: 92%; height: 9px; }
+    .opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin: 1px 0 2px 10px; }
     .ans-tag { color: #059669; font-weight: 700; font-size: calc(var(--font-size) - 0.5pt); margin-left: 4px; }
     .empty-state {
       text-align: center; color: #64748b; padding: 60px 20px;
@@ -220,18 +225,31 @@
 
     /* Footer Grading Table */
     .grade-table {
-      width: 100%; border-collapse: collapse; margin-top: 10px; text-align: center;
+      width: 100%; border-collapse: collapse; margin-top: 5px; text-align: center;
       font-size: calc(var(--font-size) - 0.5pt);
     }
-    .grade-table th, .grade-table td { border: 1px solid #111; padding: 3px 4px; }
+    .grade-table th, .grade-table td { border: 1px solid #111; padding: 2px 3px; }
     .grade-table th { background: #e5e7eb; }
 
     @media print {
       body { background: #fff; }
       #landingView, .toolbar, .editor-panel { display: none !important; }
       #appView { display: block !important; }
-      .workspace { padding: 0; }
-      .page { box-shadow: none; width: 100%; min-height: auto; padding: 5mm 7mm; }
+      .workspace { padding: 0; margin: 0; display: block; }
+      .page { box-shadow: none; width: 100%; min-height: auto; padding: 2mm 3mm; }
+      .page.landscape {
+        width: 100%;
+        min-height: auto;
+        max-height: 202mm;
+        padding: 1.5mm 3mm;
+        overflow: hidden;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .questions.compact-1page .section { margin-bottom: 4px; }
+      .questions.compact-1page .line { height: 10px; margin: 1.5px 0; }
+      .questions.compact-1page .dotted { height: 8px; }
+      .grade-table { margin-top: 4px; }
     }
   </style>
 </head>
@@ -240,7 +258,7 @@
   <!-- ================= LANDING PAGE ================= -->
   <section id="landingView">
     <div class="brand-badge">Elsherif Education Tools</div>
-    <h1>Elsherif <span>Exams Generator</span></h1>
+    <h1>Elsherif <span>Exam Studio</span></h1>
     <p class="subtitle">
       Build custom bilingual (Arabic / English) exams from scratch or load a structured JSON file.
       Shuffle unlimited models, toggle answer keys, and export print-ready A4 PDFs or editable Word (.docx) files.
@@ -272,7 +290,7 @@
       </div>
     </div>
 
-    <div class="landing-footer">Elsherif Exams Generator &bull; Runs 100% locally in your browser</div>
+    <div class="landing-footer">Elsherif Exam Studio &bull; Runs locally in your browser</div>
   </section>
 
   <!-- ================= APP VIEW ================= -->
@@ -290,8 +308,8 @@
         </select>
       </label>
       <label>Font:
-        <input id="fontSlider" type="range" min="8" max="13" step="0.5" value="9.5" />
-        <span id="fontVal">9.5pt</span>
+        <input id="fontSlider" type="range" min="7.5" max="13" step="0.25" value="8.5" />
+        <span id="fontVal">8.5pt</span>
       </label>
       <label><input id="showListen" type="checkbox" checked /> Listening Text</label>
       <label><input id="showAnswers" type="checkbox" /> Answer Key</label>
@@ -313,9 +331,8 @@
   </section>
 
   <script>
-    const STORAGE_KEY = "elsherif_exams_generator_v1";
+    const STORAGE_KEY = "elsherif_exam_studio_v1";
 
-    // Clean blank schema for starting fresh
     const blankExam = {
       header: {
         governorate: "محافظة ...",
@@ -328,14 +345,13 @@
       },
       settings: {
         layout: "compact-1page",
-        font_size_pt: 9.5,
+        font_size_pt: 8.5,
         show_listening_text: true,
         show_answers: false
       },
       sections: []
     };
 
-    // Full JSON template file demonstrating every supported section type
     const jsonTemplate = {
       header: {
         governorate: "المحافظة",
@@ -348,7 +364,7 @@
       },
       settings: {
         layout: "compact-1page",
-        font_size_pt: 9.5,
+        font_size_pt: 8.5,
         show_listening_text: true,
         show_answers: false
       },
@@ -435,7 +451,7 @@
           marks: 7,
           title: "Write a paragraph of SIXTY (60) words about:",
           topic: "Topic Title Here",
-          lines: 5,
+          lines: 4,
           answer: ""
         }
       ]
@@ -477,7 +493,7 @@
     function syncToolbar() {
       document.getElementById("modelInput").value = examData.header.model_label || "A";
       document.getElementById("layoutSelect").value = examData.settings.layout || "compact-1page";
-      document.getElementById("fontSlider").value = examData.settings.font_size_pt || 9.5;
+      document.getElementById("fontSlider").value = examData.settings.font_size_pt || 8.5;
       document.getElementById("showListen").checked = examData.settings.show_listening_text !== false;
       document.getElementById("showAnswers").checked = Boolean(examData.settings.show_answers);
     }
@@ -499,7 +515,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "Elsherif_Exam_Template.json";
+      a.download = "Elsherif_Exam_Studio_Template.json";
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -509,7 +525,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `Elsherif_Exam_${examData.header.model_label || "custom"}.json`;
+      a.download = `Elsherif_Exam_Studio_${examData.header.model_label || "custom"}.json`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -525,7 +541,7 @@
             alert("Invalid exam JSON format. Download the JSON Template to see the required structure.");
             return;
           }
-          parsed.settings = parsed.settings || { layout: "compact-1page", font_size_pt: 9.5, show_listening_text: true, show_answers: false };
+          parsed.settings = parsed.settings || { layout: "compact-1page", font_size_pt: 8.5, show_listening_text: true, show_answers: false };
           examData = parsed;
           saveState();
           if (openAppAfter) showApp();
@@ -548,7 +564,7 @@
         reading: { title: "Read the passage then answer the questions:", marks: 5, passage: "Write reading passage here...", mcq: [{ question: "MCQ question?", options: ["a", "b", "c", "d"], answer: "a" }], open: [{ question: "Open question?", answer: "" }] },
         fill_box: { title: "Read and complete the text with the words from the box:", marks: 4, word_bank: ["word1", "word2"], text: "Text with ________ and ________.", answer: "" },
         punctuate: { title: "Punctuate the following.", marks: 2, items: [{ prompt: "did ali go to cairo", answer: "Did Ali go to Cairo?" }] },
-        writing: { title: "Write a paragraph of SIXTY (60) words about:", marks: 7, topic: "Your Topic", lines: 5, answer: "" }
+        writing: { title: "Write a paragraph of SIXTY (60) words about:", marks: 7, topic: "Your Topic", lines: 4, answer: "" }
       };
       examData.sections.push({ id: examData.sections.length + 1, type, ...templates[type] });
       saveState(); renderEditor(); render();
@@ -734,7 +750,7 @@
           html += `<button class="btn sm" onclick="addItem(${sIdx})">+ Add Item</button>`;
         } else if (sec.type === "writing") {
           html += `<div class="ed-row"><label>Topic</label><input type="text" value="${esc(sec.topic)}" oninput="updateSec(${sIdx}, 'topic', this.value)"></div>`;
-          html += `<div class="ed-row"><label>Writing Lines</label><input type="number" min="2" max="15" value="${sec.lines || 5}" oninput="updateSec(${sIdx}, 'lines', this.value)"></div>`;
+          html += `<div class="ed-row"><label>Writing Lines</label><input type="number" min="2" max="15" value="${sec.lines || 4}" oninput="updateSec(${sIdx}, 'lines', this.value)"></div>`;
         }
 
         html += `</div>`;
@@ -776,7 +792,7 @@
       }
       if (layout === "compact-1page") {
         paperEl.classList.add("landscape");
-        pageStyle.textContent = "@page { size: A4 landscape; margin: 5mm; }";
+        pageStyle.textContent = "@page { size: A4 landscape; margin: 3.5mm; }";
       } else {
         paperEl.classList.remove("landscape");
         pageStyle.textContent = "@page { size: A4 portrait; margin: 8mm; }";
@@ -840,7 +856,7 @@
             html += `<div>${i+1}- ${esc(it.question)}${showAns && it.answer ? `<span class="ans-tag">[${esc(it.answer)}]</span>` : ""}</div><div class="opts">` +
               (it.options || []).map((o, idx) => `<span>${letters[idx] || "•"}) ${esc(o)}</span>`).join("") + `</div>`;
           });
-          html += `<div style="margin-top:4px;"><strong>B) Answer the following questions:</strong></div>`;
+          html += `<div style="margin-top:2px;"><strong>B) Answer the following questions:</strong></div>`;
           (sec.open || []).forEach((it, i) => {
             html += `<div>${(sec.mcq||[]).length + i + 1}- ${esc(it.question)}<br>${showAns && it.answer ? `<span class="ans-tag">${esc(it.answer)}</span>` : `<span class="dotted"></span>`}</div>`;
           });
@@ -851,8 +867,8 @@
             html += `<div>${i+1}- ${esc(it.prompt)}<br>${showAns && it.answer ? `<span class="ans-tag">${esc(it.answer)}</span>` : `<span class="dotted"></span>`}</div>`;
           });
         } else if (sec.type === "writing") {
-          html += `<div style="font-weight:700;text-align:center;margin:2px 0;">${esc(sec.topic)}</div>`;
-          for (let l = 0; l < (sec.lines || 5); l++) html += `<div class="line"></div>`;
+          html += `<div style="font-weight:700;text-align:center;margin:1px 0;">${esc(sec.topic)}</div>`;
+          for (let l = 0; l < (sec.lines || 4); l++) html += `<div class="line"></div>`;
         }
         html += `</div>`;
       }
@@ -901,7 +917,7 @@
 
       const letters = ["a", "b", "c", "d"];
       for (const sec of examData.sections) {
-        children.push(new Paragraph({ spacing: { before: 80, after: 40 }, children: [new TextRun({ text: `${sec.id}- ${sec.title}`, bold: true, size: sizeHalfPt + 1 })] }));
+        children.push(new Paragraph({ spacing: { before: 60, after: 30 }, children: [new TextRun({ text: `${sec.id}- ${sec.title}`, bold: true, size: sizeHalfPt + 1 })] }));
 
         if (sec.type === "correct_form") {
           (sec.items || []).forEach((it, i) => children.push(new Paragraph({ children: [new TextRun({ text: `   ${i+1}- ${it.prompt}`, size: sizeHalfPt })] })));
@@ -940,7 +956,7 @@
           });
         } else if (sec.type === "writing") {
           children.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: sec.topic, bold: true, size: sizeHalfPt })] }));
-          for (let l = 0; l < (sec.lines || 5); l++) children.push(new Paragraph({ children: [new TextRun({ text: "________________________________________________________________________________", size: sizeHalfPt - 1 })] }));
+          for (let l = 0; l < (sec.lines || 4); l++) children.push(new Paragraph({ children: [new TextRun({ text: "________________________________________________________________________________", size: sizeHalfPt - 1 })] }));
         }
       }
 
@@ -959,7 +975,7 @@
           properties: {
             page: {
               size: { orientation: isLandscape ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT },
-              margin: { top: 450, bottom: 450, left: 500, right: 500 }
+              margin: { top: 400, bottom: 400, left: 450, right: 450 }
             }
           },
           children
@@ -970,7 +986,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `Elsherif_Exam_${modelVal}.docx`;
+      a.download = `Elsherif_Exam_Studio_${modelVal}.docx`;
       a.click();
       URL.revokeObjectURL(url);
     }
