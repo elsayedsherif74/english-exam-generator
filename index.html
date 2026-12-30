@@ -7,7 +7,7 @@
   <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
   <style>
     :root {
-      --font-size: 9pt;
+      --font-size: 8.5pt;
       --bg-dark: #0b1120;
       --card-dark: #131c31;
       --gold: #f59e0b;
@@ -134,6 +134,7 @@
     .btn.green { background: #059669; }
     .btn.red { background: #dc2626; }
     .btn.amber { background: #d97706; }
+    .btn.purple { background: #7c3aed; }
     .btn.sm { padding: 4px 8px; font-size: 11px; }
     .btn:hover { opacity: .92; }
 
@@ -214,6 +215,24 @@
       border: 1.2px solid #111; background: #f1f5f9;
       text-align: center; font-weight: 700; padding: 2px 4px; margin: 2px 0;
     }
+    .match-table {
+      width: 100%; border-collapse: collapse; margin: 3px 0;
+      font-size: var(--font-size);
+    }
+    .match-table th, .match-table td {
+      border: 1px solid #111; padding: 3px 6px; vertical-align: top; width: 50%;
+    }
+    .match-table th { background: #f1f5f9; text-align: center; font-weight: 800; }
+    .match-item { margin-bottom: 2px; }
+    .topic-box {
+      display: inline-block; border: 1.2px solid #111; border-radius: 6px;
+      padding: 2px 14px; font-weight: 800; margin: 2px auto;
+    }
+    .guiding-row {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      font-size: calc(var(--font-size) - 0.3pt); margin: 2px 0 3px;
+    }
+    .guiding-label { font-weight: 800; color: #0f172a; }
     .line { border-bottom: 1px solid #475569; height: 11px; margin: 2px 0; }
     .dotted { border-bottom: 1px dotted #475569; display: inline-block; width: 92%; height: 9px; }
     .opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin: 1px 0 2px 10px; }
@@ -261,7 +280,7 @@
     <h1>Elsherif <span>Exam Studio</span></h1>
     <p class="subtitle">
       Build custom bilingual (Arabic / English) exams from scratch or load a structured JSON file.
-      Shuffle unlimited models, toggle answer keys, and export print-ready A4 PDFs or editable Word (.docx) files.
+      Shuffle items or whole question order, toggle answer keys, and export print-ready A4 PDFs or editable Word (.docx) files.
     </p>
 
     <div class="hero-actions">
@@ -277,12 +296,12 @@
         <p>Download the clean JSON template, prepare your questions externally or via AI, and upload it in one click.</p>
       </div>
       <div class="feature-card">
-        <h3>2. 8 Question Types</h3>
-        <p>Supports MCQ, Correct Form, Reorder, Listening T/F, Reading Comprehension, Word Bank Fill, Punctuate, and Writing.</p>
+        <h3>2. 9 Question Types</h3>
+        <p>MCQ, Correct Form, Reorder, Listening T/F, Reading, Fill in the Blanks, Read &amp; Match, Punctuate, and Writing with Guiding Elements.</p>
       </div>
       <div class="feature-card">
-        <h3>3. Multi-Model Shuffler</h3>
-        <p>Randomize question order, word banks, and MCQ choices instantly to generate Models A, B, C, and more.</p>
+        <h3>3. Dual Shuffler</h3>
+        <p>Shuffle questions &amp; choices inside each section, or shuffle the whole order of sections across the entire exam.</p>
       </div>
       <div class="feature-card">
         <h3>4. Dual PDF &amp; Word Export</h3>
@@ -313,7 +332,8 @@
       </label>
       <label><input id="showListen" type="checkbox" checked /> Listening Text</label>
       <label><input id="showAnswers" type="checkbox" /> Answer Key</label>
-      <button class="btn secondary" onclick="shuffleModel()">Shuffle</button>
+      <button class="btn secondary" onclick="shuffleItems()">Shuffle Items</button>
+      <button class="btn purple" onclick="shuffleWholeOrder()">Shuffle Whole Order</button>
       <button class="btn secondary" onclick="downloadTemplateJSON()">Template JSON</button>
       <button class="btn secondary" onclick="exportJSON()">Save JSON</button>
       <button class="btn secondary" onclick="document.getElementById('importFile').click()">Load JSON</button>
@@ -331,7 +351,7 @@
   </section>
 
   <script>
-    const STORAGE_KEY = "elsherif_exam_studio_v1";
+    const STORAGE_KEY = "elsherif_exam_studio_v2";
 
     const blankExam = {
       header: {
@@ -412,6 +432,26 @@
         },
         {
           id: 5,
+          type: "read_match",
+          marks: 4,
+          title: "Read and match (A) with (B):",
+          column_a: [
+            "We usually plant",
+            "I prefer to eat fruit that is natural",
+            "The park is",
+            "A railway line is"
+          ],
+          column_b: [
+            "on the other side of the street.",
+            "a road for trains.",
+            "a road for cars.",
+            "tomatoes, peppers and onions.",
+            "and organic with no chemicals."
+          ],
+          answer: "1-d, 2-e, 3-a, 4-b"
+        },
+        {
+          id: 6,
           type: "reading",
           marks: 5,
           title: "Read the passage then answer the questions:",
@@ -428,7 +468,7 @@
           ]
         },
         {
-          id: 6,
+          id: 7,
           type: "fill_box",
           marks: 4,
           title: "Read and complete the text with the words from the box:",
@@ -437,7 +477,7 @@
           answer: "word1 / word2"
         },
         {
-          id: 7,
+          id: 8,
           type: "punctuate",
           marks: 2,
           title: "Punctuate the following.",
@@ -446,11 +486,12 @@
           ]
         },
         {
-          id: 8,
+          id: 9,
           type: "writing",
           marks: 7,
-          title: "Write a paragraph of SIXTY (60) words about:",
-          topic: "Topic Title Here",
+          title: "Write a paragraph of about Sixty (60) words using the following guiding elements:",
+          topic: "Your favorite place",
+          guiding_elements: ["food - weather", "places - activities"],
           lines: 4,
           answer: ""
         }
@@ -561,10 +602,11 @@
         reorder: { title: "Put the words in the correct order to make sentences.", marks: 2, items: [{ words: ["word1", "word2", "word3"], answer: "" }] },
         listening_tf: { title: "Listen and write (T) for True or (F) for False.", marks: 4, passage: "Write listening text here...", items: [{ statement: "Statement 1.", answer: "T" }] },
         mcq: { title: "Choose the correct answer from a, b, c or d.", marks: 4, items: [{ question: "Question text ________.", options: ["opt1", "opt2", "opt3", "opt4"], answer: "opt1" }] },
+        read_match: { title: "Read and match (A) with (B):", marks: 4, column_a: ["Item 1", "Item 2"], column_b: ["Match a", "Match b", "Extra distractor"], answer: "1-a, 2-b" },
         reading: { title: "Read the passage then answer the questions:", marks: 5, passage: "Write reading passage here...", mcq: [{ question: "MCQ question?", options: ["a", "b", "c", "d"], answer: "a" }], open: [{ question: "Open question?", answer: "" }] },
         fill_box: { title: "Read and complete the text with the words from the box:", marks: 4, word_bank: ["word1", "word2"], text: "Text with ________ and ________.", answer: "" },
         punctuate: { title: "Punctuate the following.", marks: 2, items: [{ prompt: "did ali go to cairo", answer: "Did Ali go to Cairo?" }] },
-        writing: { title: "Write a paragraph of SIXTY (60) words about:", marks: 7, topic: "Your Topic", lines: 4, answer: "" }
+        writing: { title: "Write a paragraph of about Sixty (60) words using the following guiding elements:", marks: 7, topic: "Your Topic", guiding_elements: [], lines: 4, answer: "" }
       };
       examData.sections.push({ id: examData.sections.length + 1, type, ...templates[type] });
       saveState(); renderEditor(); render();
@@ -647,6 +689,7 @@
         <div class="add-bar">
           <select id="newSecType">
             <option value="mcq">Multiple Choice (MCQ)</option>
+            <option value="read_match">Read and Match (A) with (B)</option>
             <option value="correct_form">Correct Form (Brackets)</option>
             <option value="reorder">Reorder Sentences</option>
             <option value="listening_tf">Listening (True / False)</option>
@@ -714,6 +757,10 @@
             </div>`;
           });
           html += `<button class="btn sm" onclick="addItem(${sIdx})">+ Add MCQ</button>`;
+        } else if (sec.type === "read_match") {
+          html += `<div class="ed-row"><label>Column (A) items — one per line</label><textarea rows="4" oninput="examData.sections[${sIdx}].column_a=this.value.split('\\n').map(x=>x.trim()).filter(Boolean);saveState();render();">${esc((sec.column_a||[]).join('\n'))}</textarea></div>`;
+          html += `<div class="ed-row"><label>Column (B) items — one per line (extras allowed)</label><textarea rows="5" oninput="examData.sections[${sIdx}].column_b=this.value.split('\\n').map(x=>x.trim()).filter(Boolean);saveState();render();">${esc((sec.column_b||[]).join('\n'))}</textarea></div>`;
+          html += `<div class="ed-row"><label>Answer Key (e.g. 1-d, 2-e, 3-a, 4-b)</label><input type="text" value="${esc(sec.answer)}" oninput="updateSec(${sIdx}, 'answer', this.value)"></div>`;
         } else if (sec.type === "reading") {
           html += `<div class="ed-row"><label>Reading Passage</label><textarea rows="4" oninput="updateSec(${sIdx}, 'passage', this.value)">${esc(sec.passage)}</textarea></div>`;
           html += `<div style="font-size:11px;font-weight:700;margin:4px 0;">A) MCQs</div>`;
@@ -750,6 +797,7 @@
           html += `<button class="btn sm" onclick="addItem(${sIdx})">+ Add Item</button>`;
         } else if (sec.type === "writing") {
           html += `<div class="ed-row"><label>Topic</label><input type="text" value="${esc(sec.topic)}" oninput="updateSec(${sIdx}, 'topic', this.value)"></div>`;
+          html += `<div class="ed-row"><label>Guiding Elements (optional, comma-separated)</label><input type="text" placeholder="e.g. food - weather, places - activities" value="${esc((sec.guiding_elements||[]).join(', '))}" oninput="examData.sections[${sIdx}].guiding_elements=this.value.split(',').map(x=>x.trim()).filter(Boolean);saveState();render();"></div>`;
           html += `<div class="ed-row"><label>Writing Lines</label><input type="number" min="2" max="15" value="${sec.lines || 4}" oninput="updateSec(${sIdx}, 'lines', this.value)"></div>`;
         }
 
@@ -766,13 +814,20 @@
       }
     }
 
-    function shuffleModel() {
+    function shuffleItems() {
       for (const sec of examData.sections) {
         if (["correct_form", "reorder", "listening_tf", "punctuate"].includes(sec.type)) shuffleArray(sec.items || []);
         else if (sec.type === "mcq") { shuffleArray(sec.items || []); (sec.items || []).forEach(item => shuffleArray(item.options || [])); }
+        else if (sec.type === "read_match") { shuffleArray(sec.column_a || []); shuffleArray(sec.column_b || []); }
         else if (sec.type === "reading") (sec.mcq || []).forEach(item => shuffleArray(item.options || []));
         else if (sec.type === "fill_box") shuffleArray(sec.word_bank || []);
       }
+      saveState(); renderEditor(); render();
+    }
+
+    function shuffleWholeOrder() {
+      shuffleArray(examData.sections);
+      renumberSections();
       saveState(); renderEditor(); render();
     }
 
@@ -828,7 +883,7 @@
       }
 
       html += `<div class="questions ${layout}">`;
-      const letters = ["a", "b", "c", "d"];
+      const letters = ["a", "b", "c", "d", "e", "f", "g", "h"];
       for (const sec of examData.sections) {
         html += `<div class="section"><div class="sec-title">${sec.id}- ${esc(sec.title)}</div>`;
         if (sec.type === "correct_form") {
@@ -849,6 +904,11 @@
             html += `<div>${i+1}- ${esc(it.question)}${showAns && it.answer ? `<span class="ans-tag">[${esc(it.answer)}]</span>` : ""}</div><div class="opts">` +
               (it.options || []).map((o, idx) => `<span>${letters[idx] || "•"}) ${esc(o)}</span>`).join("") + `</div>`;
           });
+        } else if (sec.type === "read_match") {
+          const colA = (sec.column_a || []).map((x, i) => `<div class="match-item"><strong>${i+1}.</strong> ${esc(x)}</div>`).join("");
+          const colB = (sec.column_b || []).map((x, i) => `<div class="match-item"><strong>${letters[i] || "•"}.</strong> ${esc(x)}</div>`).join("");
+          html += `<table class="match-table"><thead><tr><th>(A)</th><th>(B)</th></tr></thead><tbody><tr><td>${colA}</td><td>${colB}</td></tr></tbody></table>`;
+          if (showAns && sec.answer) html += `<div class="ans-tag">Answers: ${esc(sec.answer)}</div>`;
         } else if (sec.type === "reading") {
           html += `<div class="box">${esc(sec.passage)}</div>`;
           html += `<div><strong>A) Choose the correct answer from a, b, c, or d:</strong></div>`;
@@ -867,7 +927,11 @@
             html += `<div>${i+1}- ${esc(it.prompt)}<br>${showAns && it.answer ? `<span class="ans-tag">${esc(it.answer)}</span>` : `<span class="dotted"></span>`}</div>`;
           });
         } else if (sec.type === "writing") {
-          html += `<div style="font-weight:700;text-align:center;margin:1px 0;">${esc(sec.topic)}</div>`;
+          html += `<div style="text-align:center;"><span class="topic-box">${esc(sec.topic)}</span></div>`;
+          const ge = (sec.guiding_elements || []).filter(Boolean);
+          if (ge.length) {
+            html += `<div class="guiding-row"><span class="guiding-label">Guiding elements:</span>${ge.map(g => `<span>• ${esc(g)}</span>`).join("")}</div>`;
+          }
           for (let l = 0; l < (sec.lines || 4); l++) html += `<div class="line"></div>`;
         }
         html += `</div>`;
@@ -915,7 +979,7 @@
         children: [new TextRun({ text: "اسم الطالب: ........................................................................", bold: true, size: sizeHalfPt })]
       }));
 
-      const letters = ["a", "b", "c", "d"];
+      const letters = ["a", "b", "c", "d", "e", "f", "g", "h"];
       for (const sec of examData.sections) {
         children.push(new Paragraph({ spacing: { before: 60, after: 30 }, children: [new TextRun({ text: `${sec.id}- ${sec.title}`, bold: true, size: sizeHalfPt + 1 })] }));
 
@@ -934,6 +998,24 @@
             children.push(new Paragraph({ children: [new TextRun({ text: `   ${i+1}- ${it.question}`, size: sizeHalfPt })] }));
             children.push(new Paragraph({ children: [new TextRun({ text: "      " + (it.options||[]).map((o, idx) => `${letters[idx] || "•"}) ${o}`).join("     "), size: sizeHalfPt - 1 })] }));
           });
+        } else if (sec.type === "read_match") {
+          children.push(new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            rows: [
+              new TableRow({
+                children: [
+                  new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "(A)", bold: true, size: sizeHalfPt })] })] }),
+                  new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "(B)", bold: true, size: sizeHalfPt })] })] })
+                ]
+              }),
+              new TableRow({
+                children: [
+                  new TableCell({ children: (sec.column_a || []).map((x, i) => new Paragraph({ children: [new TextRun({ text: `${i+1}. ${x}`, size: sizeHalfPt })] })) }),
+                  new TableCell({ children: (sec.column_b || []).map((x, i) => new Paragraph({ children: [new TextRun({ text: `${letters[i] || "•"}. ${x}`, size: sizeHalfPt })] })) })
+                ]
+              })
+            ]
+          }));
         } else if (sec.type === "reading") {
           children.push(new Paragraph({ children: [new TextRun({ text: sec.passage, size: sizeHalfPt - 1 })] }));
           children.push(new Paragraph({ children: [new TextRun({ text: "A) Choose the correct answer from a, b, c, or d:", bold: true, size: sizeHalfPt })] }));
@@ -956,6 +1038,10 @@
           });
         } else if (sec.type === "writing") {
           children.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: sec.topic, bold: true, size: sizeHalfPt })] }));
+          const ge = (sec.guiding_elements || []).filter(Boolean);
+          if (ge.length) {
+            children.push(new Paragraph({ children: [new TextRun({ text: "Guiding elements: " + ge.map(g => `• ${g}`).join("   "), bold: true, size: sizeHalfPt - 1 })] }));
+          }
           for (let l = 0; l < (sec.lines || 4); l++) children.push(new Paragraph({ children: [new TextRun({ text: "________________________________________________________________________________", size: sizeHalfPt - 1 })] }));
         }
       }
