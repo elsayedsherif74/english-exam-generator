@@ -8,6 +8,7 @@
   <style>
     :root {
       --font-size: 8.5pt;
+      --line-height: 1.25;
       --bg-dark: #0b1120;
       --card-dark: #131c31;
       --gold: #f59e0b;
@@ -163,10 +164,26 @@
       font-size: 12px; font-family: inherit;
     }
     .ed-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .ed-toggles { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+    .ed-toggles label { font-size: 11px; display: flex; align-items: center; gap: 5px; cursor: pointer; }
+
     .item-box {
       background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 4px;
       padding: 6px; margin-bottom: 6px;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
     }
+    .item-box.dragging { opacity: 0.45; }
+    .item-box.drag-over { border-color: #2563eb; background: #dbeafe; }
+    .drag-handle {
+      cursor: grab;
+      color: #64748b;
+      font-weight: 800;
+      margin-right: 5px;
+      user-select: none;
+      letter-spacing: -1px;
+    }
+    .drag-handle:active { cursor: grabbing; }
+
     .add-bar { display: flex; gap: 6px; margin-bottom: 12px; }
     .add-bar select { flex: 1; padding: 6px; border-radius: 4px; border: 1px solid #94a3b8; font-size: 12px; }
 
@@ -175,12 +192,12 @@
     .page {
       width: 210mm; min-height: 297mm; background: #fff;
       padding: 10mm 11mm; box-shadow: 0 4px 16px rgba(0,0,0,.18);
-      font-size: var(--font-size); line-height: 1.24;
+      font-size: var(--font-size);
+      line-height: var(--line-height);
     }
     .page.landscape {
       width: 297mm; min-height: 210mm;
       padding: 5mm 7mm;
-      line-height: 1.16;
     }
 
     /* Exam Header */
@@ -203,7 +220,7 @@
       column-fill: balance;
     }
     .questions.spacious-2page {
-      column-count: 1; font-size: calc(var(--font-size) + 1.5pt); line-height: 1.55;
+      column-count: 1; font-size: calc(var(--font-size) + 1.5pt);
     }
     .section { break-inside: avoid; margin-bottom: 5px; }
     .sec-title { font-weight: 800; margin-bottom: 2px; color: #0f172a; }
@@ -280,7 +297,7 @@
     <h1>Elsherif <span>Exam Studio</span></h1>
     <p class="subtitle">
       Build custom bilingual (Arabic / English) exams from scratch or load a structured JSON file.
-      Shuffle items or whole question order, toggle answer keys, and export print-ready A4 PDFs or editable Word (.docx) files.
+      Shuffle items or whole question order, drag to reorder questions, toggle answer keys, and export print-ready A4 PDFs or editable Word (.docx) files.
     </p>
 
     <div class="hero-actions">
@@ -300,12 +317,12 @@
         <p>MCQ, Correct Form, Reorder, Listening T/F, Listening Complete, Reading, Fill in the Blanks, Read &amp; Match, Punctuate, and Writing.</p>
       </div>
       <div class="feature-card">
-        <h3>3. Dual Shuffler</h3>
-        <p>Shuffle questions &amp; choices inside each section, or shuffle the whole order of sections across the entire exam.</p>
+        <h3>3. Dual Shuffler &amp; Drag-Drop</h3>
+        <p>Drag questions to organize them, shuffle items inside sections, or shuffle the whole order of sections across the exam.</p>
       </div>
       <div class="feature-card">
         <h3>4. Dual PDF &amp; Word Export</h3>
-        <p>Switch between 1-Page Landscape (2 columns) and Portrait Booklet, then print to PDF or download native .docx.</p>
+        <p>Control font size and line spacing, switch between 1-Page Landscape and Portrait Booklet, then print to PDF or download .docx.</p>
       </div>
     </div>
 
@@ -330,6 +347,10 @@
         <input id="fontSlider" type="range" min="7.5" max="13" step="0.25" value="8.5" />
         <span id="fontVal">8.5pt</span>
       </label>
+      <label>Spacing:
+        <input id="spacingSlider" type="range" min="1.0" max="2.2" step="0.05" value="1.2" />
+        <span id="spacingVal">1.20</span>
+      </label>
       <label><input id="showListen" type="checkbox" checked /> Listening Text</label>
       <label><input id="showAnswers" type="checkbox" /> Answer Key</label>
       <button class="btn secondary" onclick="shuffleItems()">Shuffle Items</button>
@@ -351,7 +372,7 @@
   </section>
 
   <script>
-    const STORAGE_KEY = "elsherif_exam_studio_v3";
+    const STORAGE_KEY = "elsherif_exam_studio_v4";
 
     const blankExam = {
       header: {
@@ -361,11 +382,13 @@
         exam_title: "امتحان الفصل الدراسي ... نموذج A",
         model_label: "A",
         time_allowed: "الزمن / ساعة ونصف",
+        show_seat_no: true,
         show_secret_no: true
       },
       settings: {
         layout: "compact-1page",
         font_size_pt: 8.5,
+        line_spacing: 1.2,
         show_listening_text: true,
         show_answers: false
       },
@@ -380,11 +403,13 @@
         exam_title: "عنوان الامتحان - الصف ... نموذج A",
         model_label: "A",
         time_allowed: "الزمن / ساعة ونصف",
+        show_seat_no: true,
         show_secret_no: true
       },
       settings: {
         layout: "compact-1page",
         font_size_pt: 8.5,
+        line_spacing: 1.2,
         show_listening_text: true,
         show_answers: false
       },
@@ -511,11 +536,17 @@
     };
 
     let examData = loadSaved();
+    let dragState = null;
 
     function loadSaved() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.header && parsed.header.show_seat_no === undefined) parsed.header.show_seat_no = true;
+          if (parsed.settings && parsed.settings.line_spacing === undefined) parsed.settings.line_spacing = 1.2;
+          return parsed;
+        }
       } catch (e) {}
       return JSON.parse(JSON.stringify(blankExam));
     }
@@ -547,6 +578,7 @@
       document.getElementById("modelInput").value = examData.header.model_label || "A";
       document.getElementById("layoutSelect").value = examData.settings.layout || "compact-1page";
       document.getElementById("fontSlider").value = examData.settings.font_size_pt || 8.5;
+      document.getElementById("spacingSlider").value = examData.settings.line_spacing || 1.2;
       document.getElementById("showListen").checked = examData.settings.show_listening_text !== false;
       document.getElementById("showAnswers").checked = Boolean(examData.settings.show_answers);
     }
@@ -594,7 +626,9 @@
             alert("Invalid exam JSON format. Download the JSON Template to see the required structure.");
             return;
           }
-          parsed.settings = parsed.settings || { layout: "compact-1page", font_size_pt: 8.5, show_listening_text: true, show_answers: false };
+          if (parsed.header.show_seat_no === undefined) parsed.header.show_seat_no = true;
+          parsed.settings = parsed.settings || { layout: "compact-1page", font_size_pt: 8.5, line_spacing: 1.2, show_listening_text: true, show_answers: false };
+          if (parsed.settings.line_spacing === undefined) parsed.settings.line_spacing = 1.2;
           examData = parsed;
           saveState();
           if (openAppAfter) showApp();
@@ -680,6 +714,57 @@
       saveState(); render();
     }
 
+    /* ================= DRAG & DROP FOR ITEMS ================= */
+    function onItemDragStart(e, secIdx, subList, itemIdx) {
+      dragState = { secIdx, subList: subList || "", itemIdx };
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", String(itemIdx));
+      e.currentTarget.classList.add("dragging");
+    }
+
+    function onItemDragOver(e, secIdx, subList) {
+      if (!dragState) return;
+      if (dragState.secIdx !== secIdx || dragState.subList !== (subList || "")) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      e.currentTarget.classList.add("drag-over");
+    }
+
+    function onItemDragLeave(e) {
+      e.currentTarget.classList.remove("drag-over");
+    }
+
+    function onItemDrop(e, secIdx, subList, targetIdx) {
+      e.preventDefault();
+      e.currentTarget.classList.remove("drag-over");
+      if (!dragState) return;
+      if (dragState.secIdx !== secIdx || dragState.subList !== (subList || "")) {
+        dragState = null;
+        return;
+      }
+      const fromIdx = dragState.itemIdx;
+      dragState = null;
+      if (fromIdx === targetIdx) return;
+
+      const list = subList ? examData.sections[secIdx][subList] : examData.sections[secIdx].items;
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(targetIdx, 0, moved);
+      saveState();
+      renderEditor();
+      render();
+    }
+
+    function onItemDragEnd(e) {
+      e.currentTarget.classList.remove("dragging");
+      dragState = null;
+      document.querySelectorAll(".item-box.drag-over").forEach(el => el.classList.remove("drag-over"));
+    }
+
+    function dragAttrs(sIdx, subList, i) {
+      const subArg = subList ? `'${subList}'` : "null";
+      return `draggable="true" ondragstart="onItemDragStart(event, ${sIdx}, ${subArg}, ${i})" ondragover="onItemDragOver(event, ${sIdx}, ${subArg})" ondragleave="onItemDragLeave(event)" ondrop="onItemDrop(event, ${sIdx}, ${subArg}, ${i})" ondragend="onItemDragEnd(event)"`;
+    }
+
     function renderEditor() {
       const panel = document.getElementById("editorPanel");
       const h = examData.header;
@@ -695,9 +780,10 @@
             <div class="ed-row"><label>Time Allowed</label><input type="text" value="${esc(h.time_allowed)}" oninput="updateHeader('time_allowed', this.value)"></div>
           </div>
           <div class="ed-row"><label>Exam Title</label><input type="text" value="${esc(h.exam_title)}" oninput="updateHeader('exam_title', this.value)"></div>
-          <label style="font-size:11px;display:flex;align-items:center;gap:5px;">
-            <input type="checkbox" ${h.show_secret_no ? "checked" : ""} onchange="updateHeader('show_secret_no', this.checked)"> Show Secret No. (الرقم السري)
-          </label>
+          <div class="ed-toggles">
+            <label><input type="checkbox" ${h.show_secret_no ? "checked" : ""} onchange="updateHeader('show_secret_no', this.checked)"> Show Secret No. (الرقم السري)</label>
+            <label><input type="checkbox" ${h.show_seat_no !== false ? "checked" : ""} onchange="updateHeader('show_seat_no', this.checked)"> Show Seat No. (رقم الجلوس)</label>
+          </div>
         </div>
 
         <div class="add-bar">
@@ -736,8 +822,8 @@
 
         if (sec.type === "correct_form" || sec.type === "punctuate") {
           (sec.items || []).forEach((it, i) => {
-            html += `<div class="item-box">
-              <div class="ed-row"><label>Sentence ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
+            html += `<div class="item-box" ${dragAttrs(sIdx, null, i)}>
+              <div class="ed-row"><label><span class="drag-handle" title="Drag to reorder">⋮⋮</span>Sentence ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
               <input type="text" value="${esc(it.prompt)}" oninput="updateItem(${sIdx}, null, ${i}, 'prompt', this.value)"></div>
               <div class="ed-row"><label>Answer</label><input type="text" value="${esc(it.answer)}" oninput="updateItem(${sIdx}, null, ${i}, 'answer', this.value)"></div>
             </div>`;
@@ -745,8 +831,8 @@
           html += `<button class="btn sm" onclick="addItem(${sIdx})">+ Add Item</button>`;
         } else if (sec.type === "reorder") {
           (sec.items || []).forEach((it, i) => {
-            html += `<div class="item-box">
-              <div class="ed-row"><label>Words (comma-separated) ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
+            html += `<div class="item-box" ${dragAttrs(sIdx, null, i)}>
+              <div class="ed-row"><label><span class="drag-handle" title="Drag to reorder">⋮⋮</span>Words (comma-separated) ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
               <input type="text" value="${esc((it.words||[]).join(', '))}" oninput="updateItem(${sIdx}, null, ${i}, 'words', this.value)"></div>
               <div class="ed-row"><label>Answer</label><input type="text" value="${esc(it.answer)}" oninput="updateItem(${sIdx}, null, ${i}, 'answer', this.value)"></div>
             </div>`;
@@ -755,8 +841,8 @@
         } else if (sec.type === "listening_tf") {
           html += `<div class="ed-row"><label>Listening Passage</label><textarea rows="3" oninput="updateSec(${sIdx}, 'passage', this.value)">${esc(sec.passage)}</textarea></div>`;
           (sec.items || []).forEach((it, i) => {
-            html += `<div class="item-box">
-              <div class="ed-row"><label>Statement ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
+            html += `<div class="item-box" ${dragAttrs(sIdx, null, i)}>
+              <div class="ed-row"><label><span class="drag-handle" title="Drag to reorder">⋮⋮</span>Statement ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
               <input type="text" value="${esc(it.statement)}" oninput="updateItem(${sIdx}, null, ${i}, 'statement', this.value)"></div>
               <div class="ed-row"><label>Answer (T/F)</label><input type="text" value="${esc(it.answer)}" oninput="updateItem(${sIdx}, null, ${i}, 'answer', this.value)"></div>
             </div>`;
@@ -765,8 +851,8 @@
         } else if (sec.type === "listening_complete") {
           html += `<div class="ed-row"><label>Listening Passage (optional)</label><textarea rows="3" oninput="updateSec(${sIdx}, 'passage', this.value)">${esc(sec.passage)}</textarea></div>`;
           (sec.items || []).forEach((it, i) => {
-            html += `<div class="item-box">
-              <div class="ed-row"><label>Sentence ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
+            html += `<div class="item-box" ${dragAttrs(sIdx, null, i)}>
+              <div class="ed-row"><label><span class="drag-handle" title="Drag to reorder">⋮⋮</span>Sentence ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
               <input type="text" value="${esc(it.prompt)}" oninput="updateItem(${sIdx}, null, ${i}, 'prompt', this.value)"></div>
               <div class="ed-row"><label>Answer</label><input type="text" value="${esc(it.answer)}" oninput="updateItem(${sIdx}, null, ${i}, 'answer', this.value)"></div>
             </div>`;
@@ -774,8 +860,8 @@
           html += `<button class="btn sm" onclick="addItem(${sIdx})">+ Add Item</button>`;
         } else if (sec.type === "mcq") {
           (sec.items || []).forEach((it, i) => {
-            html += `<div class="item-box">
-              <div class="ed-row"><label>Question ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
+            html += `<div class="item-box" ${dragAttrs(sIdx, null, i)}>
+              <div class="ed-row"><label><span class="drag-handle" title="Drag to reorder">⋮⋮</span>Question ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
               <input type="text" value="${esc(it.question)}" oninput="updateItem(${sIdx}, null, ${i}, 'question', this.value)"></div>
               <div class="ed-row"><label>Options (comma-separated)</label><input type="text" value="${esc((it.options||[]).join(', '))}" oninput="updateItem(${sIdx}, null, ${i}, 'options', this.value)"></div>
               <div class="ed-row"><label>Correct Answer</label><input type="text" value="${esc(it.answer)}" oninput="updateItem(${sIdx}, null, ${i}, 'answer', this.value)"></div>
@@ -790,8 +876,8 @@
           html += `<div class="ed-row"><label>Reading Passage</label><textarea rows="4" oninput="updateSec(${sIdx}, 'passage', this.value)">${esc(sec.passage)}</textarea></div>`;
           html += `<div style="font-size:11px;font-weight:700;margin:4px 0;">A) MCQs</div>`;
           (sec.mcq || []).forEach((it, i) => {
-            html += `<div class="item-box">
-              <div class="ed-row"><label>MCQ ${i+1} <a href="#" onclick="delItem(${sIdx}, 'mcq', ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
+            html += `<div class="item-box" ${dragAttrs(sIdx, 'mcq', i)}>
+              <div class="ed-row"><label><span class="drag-handle" title="Drag to reorder">⋮⋮</span>MCQ ${i+1} <a href="#" onclick="delItem(${sIdx}, 'mcq', ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
               <input type="text" value="${esc(it.question)}" oninput="updateItem(${sIdx}, 'mcq', ${i}, 'question', this.value)"></div>
               <div class="ed-row"><label>Options (comma-separated)</label><input type="text" value="${esc((it.options||[]).join(', '))}" oninput="updateItem(${sIdx}, 'mcq', ${i}, 'options', this.value)"></div>
               <div class="ed-row"><label>Answer</label><input type="text" value="${esc(it.answer)}" oninput="updateItem(${sIdx}, 'mcq', ${i}, 'answer', this.value)"></div>
@@ -800,8 +886,8 @@
           html += `<button class="btn sm" onclick="addItem(${sIdx}, 'mcq')">+ Add MCQ</button>`;
           html += `<div style="font-size:11px;font-weight:700;margin:6px 0 4px;">B) Open Questions</div>`;
           (sec.open || []).forEach((it, i) => {
-            html += `<div class="item-box">
-              <div class="ed-row"><label>Question ${i+1} <a href="#" onclick="delItem(${sIdx}, 'open', ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
+            html += `<div class="item-box" ${dragAttrs(sIdx, 'open', i)}>
+              <div class="ed-row"><label><span class="drag-handle" title="Drag to reorder">⋮⋮</span>Question ${i+1} <a href="#" onclick="delItem(${sIdx}, 'open', ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
               <input type="text" value="${esc(it.question)}" oninput="updateItem(${sIdx}, 'open', ${i}, 'question', this.value)"></div>
               <div class="ed-row"><label>Answer</label><input type="text" value="${esc(it.answer)}" oninput="updateItem(${sIdx}, 'open', ${i}, 'answer', this.value)"></div>
             </div>`;
@@ -850,6 +936,7 @@
     function render() {
       const layout = document.getElementById("layoutSelect").value;
       const fontPt = document.getElementById("fontSlider").value;
+      const lineSpacing = document.getElementById("spacingSlider").value;
       const showListen = document.getElementById("showListen").checked;
       const showAns = document.getElementById("showAnswers").checked;
       const modelVal = document.getElementById("modelInput").value.trim() || "A";
@@ -871,11 +958,15 @@
 
       examData.settings.layout = layout;
       examData.settings.font_size_pt = parseFloat(fontPt);
+      examData.settings.line_spacing = parseFloat(lineSpacing);
       examData.settings.show_listening_text = showListen;
       examData.settings.show_answers = showAns;
       examData.header.model_label = modelVal;
+
       document.documentElement.style.setProperty("--font-size", fontPt + "pt");
+      document.documentElement.style.setProperty("--line-height", lineSpacing);
       document.getElementById("fontVal").textContent = fontPt + "pt";
+      document.getElementById("spacingVal").textContent = parseFloat(lineSpacing).toFixed(2);
       saveState();
 
       const h = examData.header;
@@ -883,11 +974,16 @@
         ? h.exam_title.replace(/نموذج\s+\S+/, "نموذج " + modelVal)
         : h.exam_title;
 
+      const leftLines = [];
+      if (h.time_allowed) leftLines.push(esc(h.time_allowed));
+      if (h.show_seat_no !== false) leftLines.push("رقم الجلوس / ........");
+      if (h.show_secret_no) leftLines.push("الرقم السري / ........");
+
       let html = `
         <div class="exam-header">
           <div class="right">${esc(h.governorate)}<br>${esc(h.directorate)}<br>${esc(h.subject)}</div>
           <div class="mid">${esc(titleText)}</div>
-          <div class="left">${esc(h.time_allowed)}<br>رقم الجلوس / ........<br>${h.show_secret_no ? "الرقم السري / ........" : ""}</div>
+          <div class="left">${leftLines.join("<br>")}</div>
         </div>
         <div class="student-strip">اسم الطالب / ....................................................................................</div>
       `;
@@ -977,18 +1073,24 @@
       const h = examData.header;
       const modelVal = h.model_label || "A";
       const sizeHalfPt = Math.round(examData.settings.font_size_pt * 2);
+      const lineTwips = Math.round((examData.settings.line_spacing || 1.2) * 240);
       const isLandscape = examData.settings.layout === "compact-1page";
       const titleText = h.exam_title.includes("نموذج") ? h.exam_title.replace(/نموذج\s+\S+/, "نموذج " + modelVal) : h.exam_title;
       const children = [];
+
+      const leftParts = [];
+      if (h.time_allowed) leftParts.push(h.time_allowed);
+      if (h.show_seat_no !== false) leftParts.push("رقم الجلوس: .......");
+      if (h.show_secret_no) leftParts.push("الرقم السري: .......");
 
       children.push(new Table({
         width: { size: 100, type: WidthType.PERCENTAGE },
         rows: [
           new TableRow({
             children: [
-              new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, bidirectional: true, children: [new TextRun({ text: `${h.time_allowed}\nرقم الجلوس: .......\n${h.show_secret_no ? "الرقم السري: ......." : ""}`, size: sizeHalfPt - 1 })] })] }),
-              new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, bidirectional: true, children: [new TextRun({ text: titleText, bold: true, size: sizeHalfPt + 2 })] })] }),
-              new TableCell({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, children: [new TextRun({ text: `${h.governorate}\n${h.directorate}\n${h.subject}`, bold: true, size: sizeHalfPt })] })] })
+              new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, bidirectional: true, spacing: { line: lineTwips }, children: [new TextRun({ text: leftParts.join("\n"), size: sizeHalfPt - 1 })] })] }),
+              new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, bidirectional: true, spacing: { line: lineTwips }, children: [new TextRun({ text: titleText, bold: true, size: sizeHalfPt + 2 })] })] }),
+              new TableCell({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, spacing: { line: lineTwips }, children: [new TextRun({ text: `${h.governorate}\n${h.directorate}\n${h.subject}`, bold: true, size: sizeHalfPt })] })] })
             ]
           })
         ]
@@ -996,31 +1098,31 @@
 
       children.push(new Paragraph({
         alignment: AlignmentType.RIGHT, bidirectional: true,
-        spacing: { before: 80, after: 100 },
+        spacing: { before: 80, after: 100, line: lineTwips },
         children: [new TextRun({ text: "اسم الطالب: ........................................................................", bold: true, size: sizeHalfPt })]
       }));
 
       const letters = ["a", "b", "c", "d", "e", "f", "g", "h"];
       for (const sec of examData.sections) {
-        children.push(new Paragraph({ spacing: { before: 60, after: 30 }, children: [new TextRun({ text: `${sec.id}- ${sec.title}`, bold: true, size: sizeHalfPt + 1 })] }));
+        children.push(new Paragraph({ spacing: { before: 60, after: 30, line: lineTwips }, children: [new TextRun({ text: `${sec.id}- ${sec.title}`, bold: true, size: sizeHalfPt + 1 })] }));
 
         if (sec.type === "correct_form") {
-          (sec.items || []).forEach((it, i) => children.push(new Paragraph({ children: [new TextRun({ text: `   ${i+1}- ${it.prompt}`, size: sizeHalfPt })] })));
+          (sec.items || []).forEach((it, i) => children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.prompt}`, size: sizeHalfPt })] })));
         } else if (sec.type === "reorder") {
           (sec.items || []).forEach((it, i) => {
-            children.push(new Paragraph({ children: [new TextRun({ text: `   ${i+1}- ${(it.words||[]).join(" - ")}`, size: sizeHalfPt })] }));
-            children.push(new Paragraph({ children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${(it.words||[]).join(" - ")}`, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
           });
         } else if (sec.type === "listening_tf") {
-          if (examData.settings.show_listening_text && sec.passage) children.push(new Paragraph({ children: [new TextRun({ text: `Listening Text: ${sec.passage}`, italics: true, size: sizeHalfPt - 1 })] }));
-          (sec.items || []).forEach((it, i) => children.push(new Paragraph({ children: [new TextRun({ text: `   ${i+1}- ${it.statement}   ( ........ )`, size: sizeHalfPt })] })));
+          if (examData.settings.show_listening_text && sec.passage) children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `Listening Text: ${sec.passage}`, italics: true, size: sizeHalfPt - 1 })] }));
+          (sec.items || []).forEach((it, i) => children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.statement}   ( ........ )`, size: sizeHalfPt })] })));
         } else if (sec.type === "listening_complete") {
-          if (examData.settings.show_listening_text && sec.passage) children.push(new Paragraph({ children: [new TextRun({ text: `Listening Text: ${sec.passage}`, italics: true, size: sizeHalfPt - 1 })] }));
-          (sec.items || []).forEach((it, i) => children.push(new Paragraph({ children: [new TextRun({ text: `   ${i+1}. ${it.prompt}`, size: sizeHalfPt })] })));
+          if (examData.settings.show_listening_text && sec.passage) children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `Listening Text: ${sec.passage}`, italics: true, size: sizeHalfPt - 1 })] }));
+          (sec.items || []).forEach((it, i) => children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}. ${it.prompt}`, size: sizeHalfPt })] })));
         } else if (sec.type === "mcq") {
           (sec.items || []).forEach((it, i) => {
-            children.push(new Paragraph({ children: [new TextRun({ text: `   ${i+1}- ${it.question}`, size: sizeHalfPt })] }));
-            children.push(new Paragraph({ children: [new TextRun({ text: "      " + (it.options||[]).map((o, idx) => `${letters[idx] || "•"}) ${o}`).join("     "), size: sizeHalfPt - 1 })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.question}`, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      " + (it.options||[]).map((o, idx) => `${letters[idx] || "•"}) ${o}`).join("     "), size: sizeHalfPt - 1 })] }));
           });
         } else if (sec.type === "read_match") {
           children.push(new Table({
@@ -1028,45 +1130,45 @@
             rows: [
               new TableRow({
                 children: [
-                  new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "(A)", bold: true, size: sizeHalfPt })] })] }),
-                  new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "(B)", bold: true, size: sizeHalfPt })] })] })
+                  new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { line: lineTwips }, children: [new TextRun({ text: "(A)", bold: true, size: sizeHalfPt })] })] }),
+                  new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { line: lineTwips }, children: [new TextRun({ text: "(B)", bold: true, size: sizeHalfPt })] })] })
                 ]
               }),
               new TableRow({
                 children: [
-                  new TableCell({ children: (sec.column_a || []).map((x, i) => new Paragraph({ children: [new TextRun({ text: `${i+1}. ${x}`, size: sizeHalfPt })] })) }),
-                  new TableCell({ children: (sec.column_b || []).map((x, i) => new Paragraph({ children: [new TextRun({ text: `${letters[i] || "•"}. ${x}`, size: sizeHalfPt })] })) })
+                  new TableCell({ children: (sec.column_a || []).map((x, i) => new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `${i+1}. ${x}`, size: sizeHalfPt })] })) }),
+                  new TableCell({ children: (sec.column_b || []).map((x, i) => new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `${letters[i] || "•"}. ${x}`, size: sizeHalfPt })] })) })
                 ]
               })
             ]
           }));
         } else if (sec.type === "reading") {
-          children.push(new Paragraph({ children: [new TextRun({ text: sec.passage, size: sizeHalfPt - 1 })] }));
-          children.push(new Paragraph({ children: [new TextRun({ text: "A) Choose the correct answer from a, b, c, or d:", bold: true, size: sizeHalfPt })] }));
+          children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: sec.passage, size: sizeHalfPt - 1 })] }));
+          children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "A) Choose the correct answer from a, b, c, or d:", bold: true, size: sizeHalfPt })] }));
           (sec.mcq || []).forEach((it, i) => {
-            children.push(new Paragraph({ children: [new TextRun({ text: `   ${i+1}- ${it.question}`, size: sizeHalfPt })] }));
-            children.push(new Paragraph({ children: [new TextRun({ text: "      " + (it.options||[]).map((o, idx) => `${letters[idx] || "•"}) ${o}`).join("     "), size: sizeHalfPt - 1 })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.question}`, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      " + (it.options||[]).map((o, idx) => `${letters[idx] || "•"}) ${o}`).join("     "), size: sizeHalfPt - 1 })] }));
           });
-          children.push(new Paragraph({ children: [new TextRun({ text: "B) Answer the following questions:", bold: true, size: sizeHalfPt })] }));
+          children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "B) Answer the following questions:", bold: true, size: sizeHalfPt })] }));
           (sec.open || []).forEach((it, i) => {
-            children.push(new Paragraph({ children: [new TextRun({ text: `   ${(sec.mcq||[]).length + i + 1}- ${it.question}`, size: sizeHalfPt })] }));
-            children.push(new Paragraph({ children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${(sec.mcq||[]).length + i + 1}- ${it.question}`, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
           });
         } else if (sec.type === "fill_box") {
-          children.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `( ${(sec.word_bank||[]).join(" - ")} )`, bold: true, size: sizeHalfPt })] }));
-          children.push(new Paragraph({ children: [new TextRun({ text: `   ${sec.text}`, size: sizeHalfPt })] }));
+          children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { line: lineTwips }, children: [new TextRun({ text: `( ${(sec.word_bank||[]).join(" - ")} )`, bold: true, size: sizeHalfPt })] }));
+          children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${sec.text}`, size: sizeHalfPt })] }));
         } else if (sec.type === "punctuate") {
           (sec.items || []).forEach((it, i) => {
-            children.push(new Paragraph({ children: [new TextRun({ text: `   ${i+1}- ${it.prompt}`, size: sizeHalfPt })] }));
-            children.push(new Paragraph({ children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.prompt}`, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
           });
         } else if (sec.type === "writing") {
-          children.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: sec.topic, bold: true, size: sizeHalfPt })] }));
+          children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { line: lineTwips }, children: [new TextRun({ text: sec.topic, bold: true, size: sizeHalfPt })] }));
           const ge = (sec.guiding_elements || []).filter(Boolean);
           if (ge.length) {
-            children.push(new Paragraph({ children: [new TextRun({ text: "Guiding elements: " + ge.map(g => `• ${g}`).join("   "), bold: true, size: sizeHalfPt - 1 })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "Guiding elements: " + ge.map(g => `• ${g}`).join("   "), bold: true, size: sizeHalfPt - 1 })] }));
           }
-          for (let l = 0; l < (sec.lines || 4); l++) children.push(new Paragraph({ children: [new TextRun({ text: "________________________________________________________________________________", size: sizeHalfPt - 1 })] }));
+          for (let l = 0; l < (sec.lines || 4); l++) children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "________________________________________________________________________________", size: sizeHalfPt - 1 })] }));
         }
       }
 
@@ -1101,7 +1203,7 @@
       URL.revokeObjectURL(url);
     }
 
-    ["layoutSelect", "fontSlider", "showListen", "showAnswers", "modelInput"].forEach(id =>
+    ["layoutSelect", "fontSlider", "spacingSlider", "showListen", "showAnswers", "modelInput"].forEach(id =>
       document.getElementById(id).addEventListener("input", render)
     );
   </script>
