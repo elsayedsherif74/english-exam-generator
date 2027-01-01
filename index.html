@@ -279,24 +279,39 @@
     .grade-table tr.grade-write-row td { height: 20px; }
 
     @media print {
-      body { background: #fff; }
+      body { background: #fff; margin: 0; padding: 0; }
       #landingView, .toolbar, .editor-panel { display: none !important; }
       #appView { display: block !important; }
-      .workspace { padding: 0; margin: 0; display: block; }
-      .page { box-shadow: none; width: 100%; min-height: auto; padding: 2mm 3mm; }
+      .workspace { padding: 0; margin: 0; display: block; overflow: visible; }
+      .page {
+        box-shadow: none;
+        width: 100%;
+        min-height: auto;
+        padding: 2mm 3mm;
+        margin: 0;
+      }
       .page.landscape {
         width: 100%;
         min-height: auto;
-        max-height: 202mm;
         padding: 1.5mm 3mm;
-        overflow: hidden;
-        break-inside: avoid;
-        page-break-inside: avoid;
+        overflow: visible;
+      }
+      .questions.spacious-2page .section {
+        break-inside: auto;
+        page-break-inside: auto;
+      }
+      .questions.spacious-2page .sec-title {
+        break-after: avoid;
+        page-break-after: avoid;
       }
       .questions.compact-1page .section { margin-bottom: 4px; }
       .questions.compact-1page .line { height: 10px; margin: 1.5px 0; }
       .questions.compact-1page .dotted { height: 8px; }
-      .grade-table { margin-top: 4px; }
+      .grade-table {
+        margin-top: 4px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
     }
   </style>
 </head>
@@ -332,8 +347,8 @@
         <p>Drag questions to organize them, shuffle items inside sections, or shuffle the whole order of sections across the exam.</p>
       </div>
       <div class="feature-card">
-        <h3>4. Dual PDF &amp; Word Export</h3>
-        <p>Control font size and line spacing, switch between 1-Page Landscape and Portrait Booklet, then print to PDF or download .docx.</p>
+        <h3>4. Auto-Fit PDF &amp; Word Export</h3>
+        <p>Landscape auto-fits to 1 page and Portrait auto-fits to 2 pages, with font size, line spacing, and native .docx export.</p>
       </div>
     </div>
 
@@ -351,7 +366,7 @@
       <label>Layout:
         <select id="layoutSelect">
           <option value="compact-1page">1-Page Landscape (2 Cols)</option>
-          <option value="spacious-2page">Booklet Portrait (1 Col)</option>
+          <option value="spacious-2page">2-Page Portrait (1 Col)</option>
         </select>
       </label>
       <label>Font:
@@ -383,7 +398,7 @@
   </section>
 
   <script>
-    const STORAGE_KEY = "elsherif_exam_studio_v6";
+    const STORAGE_KEY = "elsherif_exam_studio_v7";
 
     const blankExam = {
       header: {
@@ -656,11 +671,43 @@
       return `${safeTitle}_${stamp}.${ext}`;
     }
 
+    function applyAutoFitForPrint() {
+      const paperEl = document.getElementById("paper");
+      const layout = document.getElementById("layoutSelect").value;
+      const isLandscape = layout === "compact-1page";
+
+      // Printable height targets in CSS px at 96dpi (1mm ≈ 3.7795px)
+      const targetHeightPx = (isLandscape ? 198 : 566) * 3.7795;
+
+      paperEl.style.zoom = "1";
+      const actualHeightPx = paperEl.scrollHeight;
+
+      if (actualHeightPx > targetHeightPx) {
+        const scale = Math.max(0.45, Math.min(1, targetHeightPx / actualHeightPx));
+        paperEl.style.zoom = scale.toFixed(3);
+      } else {
+        paperEl.style.zoom = "1";
+      }
+    }
+
+    function resetAutoFitAfterPrint() {
+      const paperEl = document.getElementById("paper");
+      if (paperEl) paperEl.style.zoom = "1";
+    }
+
+    window.addEventListener("afterprint", resetAutoFitAfterPrint);
+
     function printPDF() {
       const prevTitle = document.title;
       document.title = getExportFilename("pdf").replace(/\.pdf$/i, "");
-      window.print();
-      setTimeout(() => { document.title = prevTitle; }, 500);
+      applyAutoFitForPrint();
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => {
+          resetAutoFitAfterPrint();
+          document.title = prevTitle;
+        }, 400);
+      }, 60);
     }
 
     function downloadTemplateJSON() {
