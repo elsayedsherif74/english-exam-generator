@@ -276,6 +276,7 @@
     }
     .grade-table th, .grade-table td { border: 1px solid #111; padding: 2px 3px; }
     .grade-table th { background: #e5e7eb; }
+    .grade-table tr.grade-write-row td { height: 20px; }
 
     @media print {
       body { background: #fff; }
@@ -369,7 +370,7 @@
       <button class="btn secondary" onclick="exportJSON()">Save JSON</button>
       <button class="btn secondary" onclick="document.getElementById('importFile').click()">Load JSON</button>
       <input id="importFile" type="file" accept=".json" style="display:none" onchange="importJSON(event, false)" />
-      <button class="btn" onclick="window.print()">Export PDF</button>
+      <button class="btn" onclick="printPDF()">Export PDF</button>
       <button class="btn green" onclick="downloadDocx()">Export Word</button>
     </div>
 
@@ -382,7 +383,7 @@
   </section>
 
   <script>
-    const STORAGE_KEY = "elsherif_exam_studio_v5";
+    const STORAGE_KEY = "elsherif_exam_studio_v6";
 
     const blankExam = {
       header: {
@@ -393,7 +394,8 @@
         model_label: "A",
         time_allowed: "الزمن / ساعة ونصف",
         show_seat_no: true,
-        show_secret_no: true
+        show_secret_no: true,
+        show_grading_table: true
       },
       settings: {
         layout: "compact-1page",
@@ -414,7 +416,8 @@
         model_label: "A",
         time_allowed: "الزمن / ساعة ونصف",
         show_seat_no: true,
-        show_secret_no: true
+        show_secret_no: true,
+        show_grading_table: true
       },
       settings: {
         layout: "compact-1page",
@@ -588,6 +591,7 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed.header && parsed.header.show_seat_no === undefined) parsed.header.show_seat_no = true;
+          if (parsed.header && parsed.header.show_grading_table === undefined) parsed.header.show_grading_table = true;
           if (parsed.settings && parsed.settings.line_spacing === undefined) parsed.settings.line_spacing = 1.2;
           return parsed;
         }
@@ -639,6 +643,26 @@
       return String(str ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
+    function getExportFilename(ext) {
+      const h = examData.header || {};
+      const modelVal = (h.model_label || "A").trim();
+      const rawTitle = (h.exam_title || "Elsherif_Exam").includes("نموذج")
+        ? h.exam_title.replace(/نموذج\s+\S+/, "نموذج " + modelVal)
+        : (h.exam_title || "Elsherif_Exam");
+      const safeTitle = rawTitle.replace(/[\\/:*?"<>|]+/g, "").trim().replace(/\s+/g, "_");
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
+      return `${safeTitle}_${stamp}.${ext}`;
+    }
+
+    function printPDF() {
+      const prevTitle = document.title;
+      document.title = getExportFilename("pdf").replace(/\.pdf$/i, "");
+      window.print();
+      setTimeout(() => { document.title = prevTitle; }, 500);
+    }
+
     function downloadTemplateJSON() {
       const blob = new Blob([JSON.stringify(jsonTemplate, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -654,7 +678,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `Elsherif_Exam_Studio_${examData.header.model_label || "custom"}.json`;
+      a.download = getExportFilename("json");
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -671,6 +695,7 @@
             return;
           }
           if (parsed.header.show_seat_no === undefined) parsed.header.show_seat_no = true;
+          if (parsed.header.show_grading_table === undefined) parsed.header.show_grading_table = true;
           parsed.settings = parsed.settings || { layout: "compact-1page", font_size_pt: 8.5, line_spacing: 1.2, show_listening_text: true, show_answers: false };
           if (parsed.settings.line_spacing === undefined) parsed.settings.line_spacing = 1.2;
           examData = parsed;
@@ -825,6 +850,7 @@
           <div class="ed-toggles">
             <label><input type="checkbox" ${h.show_secret_no ? "checked" : ""} onchange="updateHeader('show_secret_no', this.checked)"> Show Secret No. (الرقم السري)</label>
             <label><input type="checkbox" ${h.show_seat_no !== false ? "checked" : ""} onchange="updateHeader('show_seat_no', this.checked)"> Show Seat No. (رقم الجلوس)</label>
+            <label><input type="checkbox" ${h.show_grading_table !== false ? "checked" : ""} onchange="updateHeader('show_grading_table', this.checked)"> Show Grading Table</label>
           </div>
         </div>
 
@@ -1191,11 +1217,17 @@
       }
 
       const totalMarks = examData.sections.reduce((acc, s) => acc + (Number(s.marks) || 0), 0);
-      html += `</div><table class="grade-table"><tr>` +
-        examData.sections.map(s => `<th>Question ${s.id}</th>`).join("") +
-        `<th>Total</th></tr><tr>` +
-        examData.sections.map(s => `<td>/ ${s.marks || ""}</td>`).join("") +
-        `<td><strong>/ ${totalMarks}</strong></td></tr></table>`;
+      html += `</div>`;
+      if (h.show_grading_table !== false) {
+        html += `<table class="grade-table"><tr>` +
+          examData.sections.map(s => `<th>Question ${s.id}</th>`).join("") +
+          `<th>Total</th></tr><tr>` +
+          examData.sections.map(s => `<td>/ ${s.marks || ""}</td>`).join("") +
+          `<td><strong>/ ${totalMarks}</strong></td></tr>` +
+          `<tr class="grade-write-row">` +
+          examData.sections.map(() => `<td>&nbsp;</td>`).join("") +
+          `<td>&nbsp;</td></tr></table>`;
+      }
 
       paperEl.innerHTML = html;
     }
@@ -1338,15 +1370,18 @@
         }
       }
 
-      const totalMarks = examData.sections.reduce((acc, s) => acc + (Number(s.marks) || 0), 0);
-      children.push(new Paragraph({ text: "" }));
-      children.push(new Table({
-        width: { size: 100, type: WidthType.PERCENTAGE },
-        rows: [
-          new TableRow({ children: [...examData.sections.map(s => new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `Q${s.id}`, bold: true, size: sizeHalfPt - 1 })] })] })), new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Total", bold: true, size: sizeHalfPt - 1 })] })] })] }),
-          new TableRow({ children: [...examData.sections.map(s => new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `/ ${s.marks}`, size: sizeHalfPt - 1 })] })] })), new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `/ ${totalMarks}`, bold: true, size: sizeHalfPt - 1 })] })] })] })
-        ]
-      }));
+      if (h.show_grading_table !== false) {
+        const totalMarks = examData.sections.reduce((acc, s) => acc + (Number(s.marks) || 0), 0);
+        children.push(new Paragraph({ text: "" }));
+        children.push(new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          rows: [
+            new TableRow({ children: [...examData.sections.map(s => new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `Q${s.id}`, bold: true, size: sizeHalfPt - 1 })] })] })), new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Total", bold: true, size: sizeHalfPt - 1 })] })] })] }),
+            new TableRow({ children: [...examData.sections.map(s => new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `/ ${s.marks}`, size: sizeHalfPt - 1 })] })] })), new TableCell({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `/ ${totalMarks}`, bold: true, size: sizeHalfPt - 1 })] })] })] }),
+            new TableRow({ height: { value: 360, rule: "atLeast" }, children: [...examData.sections.map(() => new TableCell({ children: [new Paragraph({ text: "" })] })), new TableCell({ children: [new Paragraph({ text: "" })] })] })
+          ]
+        }));
+      }
 
       const doc = new Document({
         sections: [{
@@ -1364,7 +1399,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `Elsherif_Exam_Studio_${modelVal}.docx`;
+      a.download = getExportFilename("docx");
       a.click();
       URL.revokeObjectURL(url);
     }
