@@ -196,7 +196,8 @@
       line-height: var(--line-height);
     }
     .page.landscape {
-      width: 297mm; min-height: 210mm;
+      width: 297mm;
+      min-height: auto;
       padding: 5mm 7mm;
     }
 
@@ -287,15 +288,16 @@
         box-shadow: none;
         width: 100%;
         min-height: auto;
-        padding: 2mm 3mm;
+        padding: 3mm 4mm;
         margin: 0;
         font-size: var(--font-size) !important;
         line-height: var(--line-height) !important;
+        zoom: 1 !important;
       }
       .page.landscape {
         width: 100%;
         min-height: auto;
-        padding: 1.5mm 3mm;
+        padding: 3mm 4mm;
         overflow: visible;
       }
       .questions.spacious-2page .section {
@@ -306,11 +308,11 @@
         break-after: avoid;
         page-break-after: avoid;
       }
-      .questions.compact-1page .section { margin-bottom: 4px; }
-      .questions.compact-1page .line { height: 10px; margin: 1.5px 0; }
-      .questions.compact-1page .dotted { height: 8px; }
+      .questions.compact-1page .section { margin-bottom: 5px; }
+      .questions.compact-1page .line { height: 11px; margin: 2px 0; }
+      .questions.compact-1page .dotted { height: 9px; }
       .grade-table {
-        margin-top: 4px;
+        margin-top: 5px;
         break-inside: avoid;
         page-break-inside: avoid;
       }
@@ -325,7 +327,7 @@
     <h1>Elsherif <span>Exam Studio</span></h1>
     <p class="subtitle">
       Build custom bilingual (Arabic / English) exams from scratch or load a structured JSON file.
-      17 question types, drag-and-drop ordering, dual shuffler, answer keys, and print-ready A4 PDF or editable Word (.docx) export.
+      17 question types, drag-and-drop ordering, dual shuffler, answer keys, and adaptive PDF or editable Word (.docx) export.
     </p>
 
     <div class="hero-actions">
@@ -349,8 +351,8 @@
         <p>Drag questions to organize them, shuffle items inside sections, or shuffle the whole order of sections across the exam.</p>
       </div>
       <div class="feature-card">
-        <h3>4. Auto-Fit PDF &amp; Word Export</h3>
-        <p>Control font size and line spacing, toggle Auto-Fit PDF on or off, then print to PDF or download native .docx.</p>
+        <h3>4. Adaptive PDF &amp; Word Export</h3>
+        <p>Landscape dynamically adapts page height so Font Size and Line Spacing apply cleanly with zero shrinking or clipping.</p>
       </div>
     </div>
 
@@ -381,7 +383,6 @@
       </label>
       <label><input id="showListen" type="checkbox" checked /> Listening Text</label>
       <label><input id="showAnswers" type="checkbox" /> Answer Key</label>
-      <label title="Scale down automatically on print only if content overflows the target page count"><input id="autoFitPrint" type="checkbox" checked /> Auto-Fit PDF</label>
       <button class="btn secondary" onclick="shuffleItems()">Shuffle Items</button>
       <button class="btn purple" onclick="shuffleWholeOrder()">Shuffle Whole Order</button>
       <button class="btn secondary" onclick="downloadTemplateJSON()">Template JSON</button>
@@ -401,7 +402,7 @@
   </section>
 
   <script>
-    const STORAGE_KEY = "elsherif_exam_studio_v8";
+    const STORAGE_KEY = "elsherif_exam_studio_v9";
 
     const blankExam = {
       header: {
@@ -420,8 +421,7 @@
         font_size_pt: 8.5,
         line_spacing: 1.2,
         show_listening_text: true,
-        show_answers: false,
-        auto_fit_print: true
+        show_answers: false
       },
       sections: []
     };
@@ -443,8 +443,7 @@
         font_size_pt: 8.5,
         line_spacing: 1.2,
         show_listening_text: true,
-        show_answers: false,
-        auto_fit_print: true
+        show_answers: false
       },
       sections: [
         {
@@ -613,7 +612,6 @@
           if (parsed.header && parsed.header.show_seat_no === undefined) parsed.header.show_seat_no = true;
           if (parsed.header && parsed.header.show_grading_table === undefined) parsed.header.show_grading_table = true;
           if (parsed.settings && parsed.settings.line_spacing === undefined) parsed.settings.line_spacing = 1.2;
-          if (parsed.settings && parsed.settings.auto_fit_print === undefined) parsed.settings.auto_fit_print = true;
           return parsed;
         }
       } catch (e) {}
@@ -650,7 +648,6 @@
       document.getElementById("spacingSlider").value = examData.settings.line_spacing || 1.2;
       document.getElementById("showListen").checked = examData.settings.show_listening_text !== false;
       document.getElementById("showAnswers").checked = Boolean(examData.settings.show_answers);
-      document.getElementById("autoFitPrint").checked = examData.settings.auto_fit_print !== false;
     }
 
     function toggleEditor() {
@@ -678,47 +675,33 @@
       return `${safeTitle}_${stamp}.${ext}`;
     }
 
-    function applyAutoFitForPrint() {
-      const paperEl = document.getElementById("paper");
-      const useAutoFit = document.getElementById("autoFitPrint").checked;
-      if (!useAutoFit) {
-        paperEl.style.zoom = "1";
-        return;
-      }
+    function updateDynamicPageStyle() {
       const layout = document.getElementById("layoutSelect").value;
-      const isLandscape = layout === "compact-1page";
+      const paperEl = document.getElementById("paper");
+      let pageStyle = document.getElementById("dynamicPageStyle");
+      if (!pageStyle) {
+        pageStyle = document.createElement("style");
+        pageStyle.id = "dynamicPageStyle";
+        document.head.appendChild(pageStyle);
+      }
 
-      // Printable height targets in CSS px at 96dpi (1mm ≈ 3.7795px)
-      const targetHeightPx = (isLandscape ? 198 : 566) * 3.7795;
-
-      paperEl.style.zoom = "1";
-      const actualHeightPx = paperEl.scrollHeight;
-
-      if (actualHeightPx > targetHeightPx) {
-        const scale = Math.max(0.45, Math.min(1, targetHeightPx / actualHeightPx));
-        paperEl.style.zoom = scale.toFixed(3);
+      if (layout === "compact-1page") {
+        // Dynamically size the Landscape page height to fit the full content at 1:1 scale
+        const contentHeightMm = Math.ceil((paperEl.scrollHeight / 3.7795) + 12);
+        const pageHeightMm = Math.max(210, contentHeightMm);
+        pageStyle.textContent = `@page { size: 297mm ${pageHeightMm}mm; margin: 4mm; }`;
       } else {
-        paperEl.style.zoom = "1";
+        pageStyle.textContent = "@page { size: A4 portrait; margin: 8mm; }";
       }
     }
-
-    function resetAutoFitAfterPrint() {
-      const paperEl = document.getElementById("paper");
-      if (paperEl) paperEl.style.zoom = "1";
-    }
-
-    window.addEventListener("afterprint", resetAutoFitAfterPrint);
 
     function printPDF() {
       const prevTitle = document.title;
       document.title = getExportFilename("pdf").replace(/\.pdf$/i, "");
-      applyAutoFitForPrint();
+      updateDynamicPageStyle();
       setTimeout(() => {
         window.print();
-        setTimeout(() => {
-          resetAutoFitAfterPrint();
-          document.title = prevTitle;
-        }, 400);
+        setTimeout(() => { document.title = prevTitle; }, 400);
       }, 60);
     }
 
@@ -755,9 +738,8 @@
           }
           if (parsed.header.show_seat_no === undefined) parsed.header.show_seat_no = true;
           if (parsed.header.show_grading_table === undefined) parsed.header.show_grading_table = true;
-          parsed.settings = parsed.settings || { layout: "compact-1page", font_size_pt: 8.5, line_spacing: 1.2, show_listening_text: true, show_answers: false, auto_fit_print: true };
+          parsed.settings = parsed.settings || { layout: "compact-1page", font_size_pt: 8.5, line_spacing: 1.2, show_listening_text: true, show_answers: false };
           if (parsed.settings.line_spacing === undefined) parsed.settings.line_spacing = 1.2;
-          if (parsed.settings.auto_fit_print === undefined) parsed.settings.auto_fit_print = true;
           examData = parsed;
           saveState();
           if (openAppAfter) showApp();
@@ -1119,22 +1101,13 @@
       const lineSpacing = document.getElementById("spacingSlider").value;
       const showListen = document.getElementById("showListen").checked;
       const showAns = document.getElementById("showAnswers").checked;
-      const autoFitPrint = document.getElementById("autoFitPrint").checked;
       const modelVal = document.getElementById("modelInput").value.trim() || "A";
 
       const paperEl = document.getElementById("paper");
-      let pageStyle = document.getElementById("dynamicPageStyle");
-      if (!pageStyle) {
-        pageStyle = document.createElement("style");
-        pageStyle.id = "dynamicPageStyle";
-        document.head.appendChild(pageStyle);
-      }
       if (layout === "compact-1page") {
         paperEl.classList.add("landscape");
-        pageStyle.textContent = "@page { size: A4 landscape; margin: 3.5mm; }";
       } else {
         paperEl.classList.remove("landscape");
-        pageStyle.textContent = "@page { size: A4 portrait; margin: 8mm; }";
       }
 
       examData.settings.layout = layout;
@@ -1142,7 +1115,6 @@
       examData.settings.line_spacing = parseFloat(lineSpacing);
       examData.settings.show_listening_text = showListen;
       examData.settings.show_answers = showAns;
-      examData.settings.auto_fit_print = autoFitPrint;
       examData.header.model_label = modelVal;
 
       document.documentElement.style.setProperty("--font-size", fontPt + "pt");
@@ -1173,6 +1145,7 @@
       if (!examData.sections.length) {
         html += `<div class="empty-state"><strong>No questions yet.</strong><br>Use the <strong>+ Add Question</strong> builder on the left or click <strong>Load JSON</strong> to import an exam.</div>`;
         paperEl.innerHTML = html;
+        updateDynamicPageStyle();
         return;
       }
 
@@ -1292,6 +1265,7 @@
       }
 
       paperEl.innerHTML = html;
+      updateDynamicPageStyle();
     }
 
     async function downloadDocx() {
@@ -1466,7 +1440,7 @@
       URL.revokeObjectURL(url);
     }
 
-    ["layoutSelect", "fontSlider", "spacingSlider", "showListen", "showAnswers", "autoFitPrint", "modelInput"].forEach(id =>
+    ["layoutSelect", "fontSlider", "spacingSlider", "showListen", "showAnswers", "modelInput"].forEach(id =>
       document.getElementById(id).addEventListener("input", render)
     );
   </script>
