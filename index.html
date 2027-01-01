@@ -197,8 +197,10 @@
     }
     .page.landscape {
       width: 297mm;
-      min-height: auto;
-      padding: 5mm 7mm;
+      min-height: 200mm;
+      padding: 4mm 6mm;
+      display: flex;
+      flex-direction: column;
     }
 
     /* Exam Header */
@@ -217,8 +219,21 @@
 
     /* Exam Layouts */
     .questions.compact-1page {
-      column-count: 2; column-gap: 12px; column-rule: 1px dashed #cbd5e1;
+      column-count: 2;
+      column-gap: 14px;
+      column-rule: 1px dashed #cbd5e1;
       column-fill: balance;
+      flex: 1;
+    }
+    .questions.compact-1page .section {
+      break-inside: auto;
+      page-break-inside: auto;
+      margin-bottom: 6px;
+    }
+    .questions.compact-1page .sec-title,
+    .questions.compact-1page .sub-title {
+      break-after: avoid;
+      page-break-after: avoid;
     }
     .questions.spacious-2page {
       column-count: 1; font-size: calc(var(--font-size) + 1.5pt);
@@ -296,15 +311,23 @@
       }
       .page.landscape {
         width: 100%;
-        min-height: auto;
-        padding: 3mm 4mm;
+        min-height: 196mm;
+        padding: 2mm 4mm;
+        display: flex;
+        flex-direction: column;
         overflow: visible;
       }
+      .questions.compact-1page {
+        column-count: 2;
+        column-fill: balance;
+        flex: 1;
+      }
+      .questions.compact-1page .section,
       .questions.spacious-2page .section {
         break-inside: auto;
         page-break-inside: auto;
       }
-      .questions.spacious-2page .sec-title {
+      .sec-title, .sub-title {
         break-after: avoid;
         page-break-after: avoid;
       }
@@ -312,7 +335,7 @@
       .questions.compact-1page .line { height: 11px; margin: 2px 0; }
       .questions.compact-1page .dotted { height: 9px; }
       .grade-table {
-        margin-top: 5px;
+        margin-top: auto;
         break-inside: avoid;
         page-break-inside: avoid;
       }
@@ -327,7 +350,7 @@
     <h1>Elsherif <span>Exam Studio</span></h1>
     <p class="subtitle">
       Build custom bilingual (Arabic / English) exams from scratch or load a structured JSON file.
-      17 question types, drag-and-drop ordering, dual shuffler, answer keys, and adaptive PDF or editable Word (.docx) export.
+      17 question types, drag-and-drop ordering, dual shuffler, answer keys, and print-ready PDF or editable Word (.docx) export.
     </p>
 
     <div class="hero-actions">
@@ -351,8 +374,8 @@
         <p>Drag questions to organize them, shuffle items inside sections, or shuffle the whole order of sections across the exam.</p>
       </div>
       <div class="feature-card">
-        <h3>4. Adaptive PDF &amp; Word Export</h3>
-        <p>Landscape dynamically adapts page height so Font Size and Line Spacing apply cleanly with zero shrinking or clipping.</p>
+        <h3>4. Full-Page PDF &amp; Word Export</h3>
+        <p>Balanced two-column A4 Landscape and clean Portrait Booklet layouts with live Font Size and Line Spacing controls.</p>
       </div>
     </div>
 
@@ -402,7 +425,7 @@
   </section>
 
   <script>
-    const STORAGE_KEY = "elsherif_exam_studio_v9";
+    const STORAGE_KEY = "elsherif_exam_studio_v10";
 
     const blankExam = {
       header: {
@@ -677,22 +700,15 @@
 
     function updateDynamicPageStyle() {
       const layout = document.getElementById("layoutSelect").value;
-      const paperEl = document.getElementById("paper");
       let pageStyle = document.getElementById("dynamicPageStyle");
       if (!pageStyle) {
         pageStyle = document.createElement("style");
         pageStyle.id = "dynamicPageStyle";
         document.head.appendChild(pageStyle);
       }
-
-      if (layout === "compact-1page") {
-        // Dynamically size the Landscape page height to fit the full content at 1:1 scale
-        const contentHeightMm = Math.ceil((paperEl.scrollHeight / 3.7795) + 12);
-        const pageHeightMm = Math.max(210, contentHeightMm);
-        pageStyle.textContent = `@page { size: 297mm ${pageHeightMm}mm; margin: 4mm; }`;
-      } else {
-        pageStyle.textContent = "@page { size: A4 portrait; margin: 8mm; }";
-      }
+      pageStyle.textContent = layout === "compact-1page"
+        ? "@page { size: A4 landscape; margin: 4mm; }"
+        : "@page { size: A4 portrait; margin: 8mm; }";
     }
 
     function printPDF() {
