@@ -251,6 +251,19 @@
       font-weight: 600; font-size: var(--font-size);
     }
 
+    /* Category Banner */
+    .cat-header {
+      text-align: center;
+      font-weight: 800;
+      font-size: calc(var(--font-size) + 0.6pt);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      margin: 6px 0 3px;
+      color: #0f172a;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
     /* Exam Layouts */
     .questions.compact-1page {
       column-count: 2;
@@ -273,7 +286,16 @@
       column-count: 1; font-size: calc(var(--font-size) + 1.5pt);
     }
     .section { break-inside: avoid; margin-bottom: 5px; }
-    .sec-title { font-weight: 800; margin-bottom: 2px; color: #0f172a; }
+    .sec-title {
+      font-weight: 800;
+      margin-bottom: 2px;
+      color: #0f172a;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .sec-marks { font-weight: 700; white-space: nowrap; font-size: calc(var(--font-size) - 0.2pt); }
     .sub-title { font-weight: 700; margin: 2px 0 1px; }
     .box {
       border: 1px solid #334155; background: #f8fafc;
@@ -362,7 +384,7 @@
         break-inside: auto;
         page-break-inside: auto;
       }
-      .sec-title, .sub-title {
+      .cat-header, .sec-title, .sub-title {
         break-after: avoid;
         page-break-after: avoid;
       }
@@ -385,7 +407,7 @@
     <h1>Elsherif <span>Exam Studio</span></h1>
     <p class="subtitle">
       Build custom bilingual (Arabic / English) exams from scratch, load a structured JSON file, or convert an exam image/PDF with AI (BYOK).
-      17 question types, drag-and-drop ordering, dual shuffler, answer keys, and print-ready PDF or editable Word (.docx) export.
+      Supports exam categories, 17 question types, drag-and-drop ordering, dual shuffler, answer keys, and print-ready PDF or editable Word (.docx) export.
     </p>
 
     <div class="hero-actions">
@@ -402,8 +424,8 @@
         <p>Upload a JSON file or convert an exam photo/PDF directly using your own Gemini API key stored safely in your browser.</p>
       </div>
       <div class="feature-card">
-        <h3>2. 17 Question Types</h3>
-        <p>Primary, Prep, &amp; Secondary formats including MCQ (4 or 5/2), Translation (written &amp; MCQ), Novel, Story, Rewrite, and Dialogue.</p>
+        <h3>2. Categories &amp; 17 Types</h3>
+        <p>Group questions under auto-summed categories like A. Vocabulary and Structure, B. Reading, C. Translation, D. Novel, and E. Writing.</p>
       </div>
       <div class="feature-card">
         <h3>3. Dual Shuffler &amp; Drag-Drop</h3>
@@ -458,6 +480,7 @@
         <input id="spacingSlider" type="range" min="1.0" max="2.2" step="0.05" value="1.2" />
         <span id="spacingVal">1.20</span>
       </label>
+      <label><input id="showCategories" type="checkbox" checked /> Categories</label>
       <label><input id="showListen" type="checkbox" checked /> Listening Text</label>
       <label><input id="showAnswers" type="checkbox" /> Answer Key</label>
       <button class="btn secondary" onclick="shuffleItems()">Shuffle Items</button>
@@ -502,7 +525,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "elsherif_exam_studio_v13";
+    const STORAGE_KEY = "elsherif_exam_studio_v14";
     const API_KEY_STORAGE = "elsherif_gemini_api_key";
 
     const blankExam = {
@@ -523,6 +546,7 @@
         font_size_pt: 8.5,
         font_weight: 400,
         line_spacing: 1.2,
+        show_categories: true,
         show_listening_text: true,
         show_answers: false
       },
@@ -547,12 +571,13 @@
         font_size_pt: 8.5,
         font_weight: 400,
         line_spacing: 1.2,
+        show_categories: true,
         show_listening_text: true,
         show_answers: false
       },
       sections: [
         {
-          id: 1, type: "mcq_two", marks: 2,
+          id: 1, category: "A. Vocabulary and Structure", type: "mcq_two", marks: 2,
           title: "Choose the TWO correct answers out of the FIVE options given:",
           items: [
             {
@@ -563,7 +588,7 @@
           ]
         },
         {
-          id: 2, type: "mcq", marks: 4,
+          id: 2, category: "A. Vocabulary and Structure", type: "mcq", marks: 6,
           title: "Choose the correct answer from a, b, c or d.",
           items: [
             {
@@ -574,60 +599,7 @@
           ]
         },
         {
-          id: 3, type: "correct_form", marks: 2,
-          title: "Read and write the correct form of the word(s) between brackets.",
-          items: [
-            { prompt: "Example sentence ________ (wrong_word).", answer: "correct_word" }
-          ]
-        },
-        {
-          id: 4, type: "rewrite", marks: 3,
-          title: "Rewrite the following sentences using the word(s) in brackets:",
-          items: [
-            { prompt: "I didn't see her, so I didn't invite her.", cue: "If", answer: "If I had seen her, I would have invited her." }
-          ]
-        },
-        {
-          id: 5, type: "reorder", marks: 2,
-          title: "Put the words in the correct order to make sentences.",
-          items: [
-            { words: ["word1", "word2", "word3", "word4"], answer: "Correct ordered sentence." }
-          ]
-        },
-        {
-          id: 6, type: "listening_tf", marks: 4,
-          title: "Listen and write (T) for True or (F) for False.",
-          passage: "Put the listening script text here.",
-          items: [
-            { statement: "Example listening statement.", answer: "T" }
-          ]
-        },
-        {
-          id: 7, type: "listening_complete", marks: 3,
-          title: "Listen and complete:",
-          passage: "Put the listening script text here.",
-          items: [
-            { prompt: "Maged's mom invited him to go to the ................ garden with her.", answer: "community" }
-          ]
-        },
-        {
-          id: 8, type: "dialogue", marks: 5,
-          title: "Finish the following dialogue:",
-          context: "Hana is inviting Remas to her sister's wedding party.",
-          turns: [
-            { speaker: "Hana", text: "Good evening, Remas. How are you?", is_blank: false, answer: "" },
-            { speaker: "Remas", text: "(1) ..................................................................", is_blank: true, answer: "Good evening, Hana. I'm fine, thanks." }
-          ]
-        },
-        {
-          id: 9, type: "read_match", marks: 4,
-          title: "Read and match (A) with (B):",
-          column_a: ["We usually plant", "The park is"],
-          column_b: ["on the other side of the street.", "tomatoes, peppers and onions.", "a road for cars."],
-          answer: "1-b, 2-a"
-        },
-        {
-          id: 10, type: "reading", marks: 5,
+          id: 3, category: "B. Reading", type: "reading", marks: 7,
           title: "Read the passage then answer the questions:",
           passage: "Put the full reading comprehension passage here.",
           show_a: true,
@@ -640,35 +612,7 @@
           ]
         },
         {
-          id: 11, type: "fill_box", marks: 4,
-          title: "Read and complete the text with the words from the box:",
-          word_bank: ["word1", "word2", "word3"],
-          text: "Write text with ________ and ________ blanks here.",
-          answer: "word1 / word2"
-        },
-        {
-          id: 12, type: "novel", marks: 3,
-          title: "Novel:",
-          novel_title: "The Old Man and the Sea",
-          items: [
-            { question: "How does Hemingway use Santiago's eyes to show his inner spirit?", answer: "Sample answer." }
-          ]
-        },
-        {
-          id: 13, type: "story", marks: 4,
-          title: "The story:",
-          story_title: "The School Garden Project",
-          show_a: true,
-          show_b: true,
-          mcq: [
-            { question: "Zeina found that Sarah was a student who was very ________.", options: ["strong", "organized", "good with tools", "lazy"], answer: "organized" }
-          ],
-          open: [
-            { question: "Why did Zeina feel hurt during the meeting?", answer: "Sample answer." }
-          ]
-        },
-        {
-          id: 14, type: "translation", marks: 4,
+          id: 4, category: "C. Translation", type: "translation", marks: 4,
           title: "Translation:",
           show_a: true,
           show_b: true,
@@ -678,34 +622,25 @@
           to_english_answer: "Egypt's heritage has deep roots in its ancient civilization."
         },
         {
-          id: 15, type: "translation_mcq", marks: 2,
-          title: "Choose the correct English Translation from a, b, c, or d:",
-          direction: "ar_to_en",
+          id: 5, category: "D. Novel: The Old Man and the Sea", type: "novel", marks: 3,
+          title: "Answer the following questions:",
+          novel_title: "",
           items: [
-            {
-              prompt: "من خلال ممارسة الرياضات، يكتسب الأشخاص الكثير من الخصال الحسنة.",
-              options: [
-                "Through practicing sports, people gain good traits.",
-                "Through practicing sports, people gain good trials.",
-                "Through practicing sports, people lose good traits.",
-                "Through practicing sports, people grow good traits."
-              ],
-              answer: "Through practicing sports, people gain good traits."
-            }
+            { question: "How does Hemingway use Santiago's eyes to show his inner spirit?", answer: "Sample answer." }
           ]
         },
         {
-          id: 16, type: "punctuate", marks: 2,
-          title: "Punctuate the following.",
+          id: 6, category: "E. Writing", type: "rewrite", marks: 3,
+          title: "Rewrite the following sentences using the word(s) in brackets:",
           items: [
-            { prompt: "example unpunctuated sentence", answer: "Example unpunctuated sentence." }
+            { prompt: "I didn't see her, so I didn't invite her.", cue: "If", answer: "If I had seen her, I would have invited her." }
           ]
         },
         {
-          id: 17, type: "writing", marks: 7,
-          title: "Write a paragraph of about Sixty (60) words using the following guiding elements:",
-          topic: "Your favorite place",
-          guiding_elements: ["food - weather", "places - activities"],
+          id: 7, category: "E. Writing", type: "writing", marks: 5,
+          title: "Write ONE HUNDRED and FIFTY (150) words on the following topic:",
+          topic: "The importance of eating healthy food",
+          guiding_elements: [],
           lines: 4,
           answer: ""
         }
@@ -739,10 +674,12 @@
       if (parsed.settings.font_size_pt === undefined) parsed.settings.font_size_pt = 8.5;
       if (parsed.settings.font_weight === undefined) parsed.settings.font_weight = 400;
       if (parsed.settings.line_spacing === undefined) parsed.settings.line_spacing = 1.2;
+      if (parsed.settings.show_categories === undefined) parsed.settings.show_categories = true;
       if (parsed.settings.show_listening_text === undefined) parsed.settings.show_listening_text = true;
       if (parsed.settings.show_answers === undefined) parsed.settings.show_answers = false;
       (parsed.sections || []).forEach((s, i) => {
         if (!s.id) s.id = i + 1;
+        if (s.category === undefined) s.category = "";
         if (s.type === "reading" || s.type === "story" || s.type === "translation") {
           if (s.show_a === undefined) s.show_a = true;
           if (s.show_b === undefined) s.show_b = true;
@@ -780,6 +717,7 @@
       document.getElementById("fontSlider").value = examData.settings.font_size_pt || 8.5;
       document.getElementById("weightSelect").value = String(examData.settings.font_weight || 400);
       document.getElementById("spacingSlider").value = examData.settings.line_spacing || 1.2;
+      document.getElementById("showCategories").checked = examData.settings.show_categories !== false;
       document.getElementById("showListen").checked = examData.settings.show_listening_text !== false;
       document.getElementById("showAnswers").checked = Boolean(examData.settings.show_answers);
     }
@@ -794,6 +732,16 @@
 
     function esc(str) {
       return String(str ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function computeCategoryTotals(sections) {
+      const totals = {};
+      for (const s of sections) {
+        const cat = String(s.category || "").trim();
+        if (!cat) continue;
+        totals[cat] = (totals[cat] || 0) + (Number(s.marks) || 0);
+      }
+      return totals;
     }
 
     /* ================= AI IMPORT (BYOK GEMINI) ================= */
@@ -872,29 +820,31 @@
     "font_size_pt": 8.5,
     "font_weight": 400,
     "line_spacing": 1.2,
+    "show_categories": true,
     "show_listening_text": true,
     "show_answers": false
   },
   "sections": [ ... ]
 }
+Each section object can include an optional "category" string (e.g. "A. Vocabulary and Structure", "B. Reading", "C. Translation", "D. Novel: The Old Man and the Sea", "E. Writing") WITHOUT the marks suffix—marks are calculated automatically from each section's "marks".
 Use only these section "type" values and their fields:
-- "mcq": { id, type, marks, title, items: [{ question, options: [4 strings], answer: "" }] }
-- "mcq_two": { id, type, marks, title, items: [{ question, options: [5 strings], answer: "" }] }
-- "correct_form": { id, type, marks, title, items: [{ prompt, answer: "" }] }
-- "rewrite": { id, type, marks, title, items: [{ prompt, cue, answer: "" }] }
-- "reorder": { id, type, marks, title, items: [{ words: [], answer: "" }] }
-- "listening_tf": { id, type, marks, title, passage, items: [{ statement, answer: "" }] }
-- "listening_complete": { id, type, marks, title, passage, items: [{ prompt, answer: "" }] }
-- "dialogue": { id, type, marks, title, context, turns: [{ speaker, text, is_blank, answer: "" }] }
-- "read_match": { id, type, marks, title, column_a: [], column_b: [], answer: "" }
-- "reading": { id, type, marks, title, passage, show_a, show_b, mcq: [{ question, options: [4 strings], answer: "" }], open: [{ question, answer: "" }] }
-- "fill_box": { id, type, marks, title, word_bank: [], text, answer: "" }
-- "novel": { id, type, marks, title, novel_title, items: [{ question, answer: "" }] }
-- "story": { id, type, marks, title, story_title, show_a, show_b, mcq: [{ question, options: [4 strings], answer: "" }], open: [{ question, answer: "" }] }
-- "translation": { id, type, marks, title, show_a, show_b, to_arabic, to_arabic_answer: "", to_english, to_english_answer: "" }
-- "translation_mcq": { id, type, marks, title, direction: "ar_to_en" | "en_to_ar", items: [{ prompt, options: [4 strings], answer: "" }] }
-- "punctuate": { id, type, marks, title, items: [{ prompt, answer: "" }] }
-- "writing": { id, type, marks, title, topic, guiding_elements: [], lines: 4, answer: "" }
+- "mcq": { id, category, type, marks, title, items: [{ question, options: [4 strings], answer: "" }] }
+- "mcq_two": { id, category, type, marks, title, items: [{ question, options: [5 strings], answer: "" }] }
+- "correct_form": { id, category, type, marks, title, items: [{ prompt, answer: "" }] }
+- "rewrite": { id, category, type, marks, title, items: [{ prompt, cue, answer: "" }] }
+- "reorder": { id, category, type, marks, title, items: [{ words: [], answer: "" }] }
+- "listening_tf": { id, category, type, marks, title, passage, items: [{ statement, answer: "" }] }
+- "listening_complete": { id, category, type, marks, title, passage, items: [{ prompt, answer: "" }] }
+- "dialogue": { id, category, type, marks, title, context, turns: [{ speaker, text, is_blank, answer: "" }] }
+- "read_match": { id, category, type, marks, title, column_a: [], column_b: [], answer: "" }
+- "reading": { id, category, type, marks, title, passage, show_a, show_b, mcq: [{ question, options: [4 strings], answer: "" }], open: [{ question, answer: "" }] }
+- "fill_box": { id, category, type, marks, title, word_bank: [], text, answer: "" }
+- "novel": { id, category, type, marks, title, novel_title, items: [{ question, answer: "" }] }
+- "story": { id, category, type, marks, title, story_title, show_a, show_b, mcq: [{ question, options: [4 strings], answer: "" }], open: [{ question, answer: "" }] }
+- "translation": { id, category, type, marks, title, show_a, show_b, to_arabic, to_arabic_answer: "", to_english, to_english_answer: "" }
+- "translation_mcq": { id, category, type, marks, title, direction: "ar_to_en" | "en_to_ar", items: [{ prompt, options: [4 strings], answer: "" }] }
+- "punctuate": { id, category, type, marks, title, items: [{ prompt, answer: "" }] }
+- "writing": { id, category, type, marks, title, topic, guiding_elements: [], lines: 4, answer: "" }
 Preserve all Arabic and English text accurately. Set show_a/show_b to false if that part is absent.`;
 
         const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
@@ -1059,6 +1009,25 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
 
     function addSection() {
       const type = document.getElementById("newSecType").value;
+      const defaultCategories = {
+        mcq: "A. Vocabulary and Structure",
+        mcq_two: "A. Vocabulary and Structure",
+        correct_form: "A. Vocabulary and Structure",
+        rewrite: "E. Writing",
+        reorder: "A. Vocabulary and Structure",
+        listening_tf: "Listening",
+        listening_complete: "Listening",
+        dialogue: "Dialogue",
+        read_match: "B. Reading",
+        reading: "B. Reading",
+        fill_box: "B. Reading",
+        novel: "D. Novel",
+        story: "D. Story",
+        translation: "C. Translation",
+        translation_mcq: "C. Translation",
+        punctuate: "E. Writing",
+        writing: "E. Writing"
+      };
       const templates = {
         mcq: { title: "Choose the correct answer from a, b, c or d.", marks: 4, items: [{ question: "Question text ________.", options: ["opt1", "opt2", "opt3", "opt4"], answer: "opt1" }] },
         mcq_two: { title: "Choose the TWO correct answers out of the FIVE options given:", marks: 2, items: [{ question: "Question text ________.", options: ["opt1", "opt2", "opt3", "opt4", "opt5"], answer: "opt1, opt2" }] },
@@ -1071,14 +1040,14 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
         read_match: { title: "Read and match (A) with (B):", marks: 4, column_a: ["Item 1", "Item 2"], column_b: ["Match a", "Match b", "Extra distractor"], answer: "1-a, 2-b" },
         reading: { title: "Read the passage then answer the questions:", marks: 5, passage: "Write reading passage here...", show_a: true, show_b: true, mcq: [{ question: "MCQ question?", options: ["a", "b", "c", "d"], answer: "a" }], open: [{ question: "Open question?", answer: "" }] },
         fill_box: { title: "Read and complete the text with the words from the box:", marks: 4, word_bank: ["word1", "word2"], text: "Text with ________ and ________.", answer: "" },
-        novel: { title: "Novel:", marks: 3, novel_title: "The Old Man and the Sea", items: [{ question: "Novel question?", answer: "" }] },
+        novel: { title: "Answer the following questions:", marks: 3, novel_title: "The Old Man and the Sea", items: [{ question: "Novel question?", answer: "" }] },
         story: { title: "The story:", marks: 4, story_title: "Story Title", show_a: true, show_b: true, mcq: [{ question: "MCQ question?", options: ["a", "b", "c", "d"], answer: "a" }], open: [{ question: "Open question?", answer: "" }] },
         translation: { title: "Translation:", marks: 4, show_a: true, show_b: true, to_arabic: "English sentence to translate into Arabic.", to_arabic_answer: "", to_english: "جملة عربية للترجمة إلى اللغة الإنجليزية.", to_english_answer: "" },
         translation_mcq: { title: "Choose the correct English Translation from a, b, c, or d:", marks: 2, direction: "ar_to_en", items: [{ prompt: "جملة عربية للترجمة", options: ["Option A", "Option B", "Option C", "Option D"], answer: "Option A" }] },
         punctuate: { title: "Punctuate the following.", marks: 2, items: [{ prompt: "did ali go to cairo", answer: "Did Ali go to Cairo?" }] },
         writing: { title: "Write a paragraph of about Sixty (60) words using the following guiding elements:", marks: 7, topic: "Your Topic", guiding_elements: [], lines: 4, answer: "" }
       };
-      examData.sections.push({ id: examData.sections.length + 1, type, ...templates[type] });
+      examData.sections.push({ id: examData.sections.length + 1, category: defaultCategories[type] || "", type, ...templates[type] });
       saveState(); renderEditor(); render();
     }
 
@@ -1236,6 +1205,7 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
                 <button class="btn red sm" onclick="deleteSection(${sIdx})">✕</button>
               </span>
             </h3>
+            <div class="ed-row"><label>Category Header (optional — e.g. A. Vocabulary and Structure)</label><input type="text" placeholder="Leave blank for no category banner" value="${esc(sec.category || '')}" oninput="updateSec(${sIdx}, 'category', this.value)"></div>
             <div class="ed-grid2">
               <div class="ed-row"><label>Section Title</label><input type="text" value="${esc(sec.title)}" oninput="updateSec(${sIdx}, 'title', this.value)"></div>
               <div class="ed-row"><label>Marks</label><input type="number" value="${sec.marks ?? 0}" oninput="updateSec(${sIdx}, 'marks', this.value)"></div>
@@ -1339,7 +1309,7 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
           });
           html += `<button class="btn sm" onclick="addItem(${sIdx}, 'open')">+ Add Open Q</button>`;
         } else if (sec.type === "novel") {
-          html += `<div class="ed-row"><label>Novel Title</label><input type="text" value="${esc(sec.novel_title)}" oninput="updateSec(${sIdx}, 'novel_title', this.value)"></div>`;
+          html += `<div class="ed-row"><label>Novel Title (optional if in Category)</label><input type="text" value="${esc(sec.novel_title)}" oninput="updateSec(${sIdx}, 'novel_title', this.value)"></div>`;
           (sec.items || []).forEach((it, i) => {
             html += `<div class="item-box" ${dragAttrs(sIdx, null, i)}>
               <div class="ed-row"><label><span class="drag-handle">⋮⋮</span>Question ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
@@ -1414,6 +1384,7 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
       const fontPt = document.getElementById("fontSlider").value;
       const fontWeight = document.getElementById("weightSelect").value;
       const lineSpacing = document.getElementById("spacingSlider").value;
+      const showCategories = document.getElementById("showCategories").checked;
       const showListen = document.getElementById("showListen").checked;
       const showAns = document.getElementById("showAnswers").checked;
       const modelVal = document.getElementById("modelInput").value.trim() || "A";
@@ -1430,6 +1401,7 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
       examData.settings.font_size_pt = parseFloat(fontPt);
       examData.settings.font_weight = parseInt(fontWeight, 10);
       examData.settings.line_spacing = parseFloat(lineSpacing);
+      examData.settings.show_categories = showCategories;
       examData.settings.show_listening_text = showListen;
       examData.settings.show_answers = showAns;
       examData.header.model_label = modelVal;
@@ -1467,12 +1439,23 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
         return;
       }
 
+      const catTotals = computeCategoryTotals(examData.sections);
+      let lastCat = null;
+
       html += `<div class="questions ${layout}">`;
       const letters = ["a", "b", "c", "d", "e", "f", "g", "h"];
       for (const sec of examData.sections) {
+        const cat = String(sec.category || "").trim();
+        if (showCategories && cat && cat !== lastCat) {
+          const catMarks = catTotals[cat];
+          html += `<div class="cat-header">${esc(cat)}${catMarks ? ` (${catMarks} Marks)` : ""}</div>`;
+          lastCat = cat;
+        }
+
         const extraTitle = sec.type === "novel" && sec.novel_title ? ` ${esc(sec.novel_title)}`
           : sec.type === "story" && sec.story_title ? ` "${esc(sec.story_title)}"` : "";
-        html += `<div class="section"><div class="sec-title">${sec.id}- ${esc(sec.title)}${extraTitle}</div>`;
+        const marksBadge = sec.marks ? `<span class="sec-marks">(${sec.marks} Marks)</span>` : "";
+        html += `<div class="section"><div class="sec-title"><span>${sec.id}- ${esc(sec.title)}${extraTitle}</span>${marksBadge}</div>`;
 
         if (sec.type === "correct_form") {
           (sec.items || []).forEach((it, i) => {
@@ -1598,12 +1581,13 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
         alert("Add at least one question before exporting to Word.");
         return;
       }
-      const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, PageOrientation } = window.docx;
+      const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, PageOrientation, UnderlineType } = window.docx;
       const h = examData.header;
       const modelVal = h.model_label || "A";
       const sizeHalfPt = Math.round(examData.settings.font_size_pt * 2);
       const lineTwips = Math.round((examData.settings.line_spacing || 1.2) * 240);
       const isBoldBody = (Number(examData.settings.font_weight) || 400) >= 600;
+      const showCategories = examData.settings.show_categories !== false;
       const isLandscape = examData.settings.layout === "compact-1page";
       const titleText = h.exam_title.includes("نموذج") ? h.exam_title.replace(/نموذج\s+\S+/, "نموذج " + modelVal) : h.exam_title;
       const children = [];
@@ -1632,11 +1616,31 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
         children: [new TextRun({ text: "اسم الطالب: ........................................................................", bold: true, size: sizeHalfPt })]
       }));
 
+      const catTotals = computeCategoryTotals(examData.sections);
+      let lastCat = null;
       const letters = ["a", "b", "c", "d", "e", "f", "g", "h"];
+
       for (const sec of examData.sections) {
+        const cat = String(sec.category || "").trim();
+        if (showCategories && cat && cat !== lastCat) {
+          const catMarks = catTotals[cat];
+          children.push(new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { before: 90, after: 40, line: lineTwips },
+            children: [new TextRun({
+              text: `${cat}${catMarks ? ` (${catMarks} Marks)` : ""}`,
+              bold: true,
+              underline: { type: UnderlineType.SINGLE },
+              size: sizeHalfPt + 2
+            })]
+          }));
+          lastCat = cat;
+        }
+
         const extraTitle = sec.type === "novel" && sec.novel_title ? ` ${sec.novel_title}`
           : sec.type === "story" && sec.story_title ? ` "${sec.story_title}"` : "";
-        children.push(new Paragraph({ spacing: { before: 60, after: 30, line: lineTwips }, children: [new TextRun({ text: `${sec.id}- ${sec.title}${extraTitle}`, bold: true, size: sizeHalfPt + 1 })] }));
+        const marksSuffix = sec.marks ? `   (${sec.marks} Marks)` : "";
+        children.push(new Paragraph({ spacing: { before: 60, after: 30, line: lineTwips }, children: [new TextRun({ text: `${sec.id}- ${sec.title}${extraTitle}${marksSuffix}`, bold: true, size: sizeHalfPt + 1 })] }));
 
         if (sec.type === "correct_form" || sec.type === "punctuate") {
           (sec.items || []).forEach((it, i) => {
@@ -1773,7 +1777,7 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
       URL.revokeObjectURL(url);
     }
 
-    ["layoutSelect", "paperSizeSelect", "fontSlider", "weightSelect", "spacingSlider", "showListen", "showAnswers", "modelInput"].forEach(id =>
+    ["layoutSelect", "paperSizeSelect", "fontSlider", "weightSelect", "spacingSlider", "showCategories", "showListen", "showAnswers", "modelInput"].forEach(id =>
       document.getElementById(id).addEventListener("input", render)
     );
   </script>
