@@ -56,7 +56,7 @@
     }
     #landingView h1 span { color: var(--gold-light); }
     #landingView p.subtitle {
-      max-width: 640px;
+      max-width: 660px;
       color: #cbd5e1;
       font-size: 15.5px;
       line-height: 1.6;
@@ -143,7 +143,7 @@
 
     /* Editor Sidebar */
     .editor-panel {
-      width: 420px; min-width: 340px; max-width: 46vw;
+      width: 430px; min-width: 340px; max-width: 46vw;
       background: #f8fafc; border-right: 1px solid #cbd5e1;
       padding: 12px; height: calc(100vh - 52px);
       overflow-y: auto; position: sticky; top: 52px;
@@ -224,6 +224,7 @@
     }
     .section { break-inside: avoid; margin-bottom: 5px; }
     .sec-title { font-weight: 800; margin-bottom: 2px; color: #0f172a; }
+    .sub-title { font-weight: 700; margin: 2px 0 1px; }
     .box {
       border: 1px solid #334155; background: #f8fafc;
       padding: 3px 6px; margin: 2px 0; border-radius: 3px;
@@ -253,6 +254,15 @@
     .line { border-bottom: 1px solid #475569; height: 11px; margin: 2px 0; }
     .dotted { border-bottom: 1px dotted #475569; display: inline-block; width: 92%; height: 9px; }
     .opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin: 1px 0 2px 10px; }
+    .opts-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin: 1px 0 2px 10px; }
+    .opts-stack { display: grid; grid-template-columns: 1fr; gap: 2px; margin: 2px 0 4px 10px; }
+    .rtl-block { direction: rtl; text-align: right; }
+    .ltr-block { direction: ltr; text-align: left; }
+    .rewrite-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .cue-word { font-weight: 800; white-space: nowrap; }
+    .dialogue-turn { display: flex; gap: 6px; align-items: baseline; margin: 1.5px 0; }
+    .dialogue-speaker { font-weight: 700; min-width: 58px; }
+    .dialogue-context { text-align: center; font-weight: 700; font-style: italic; margin: 2px 0 3px; }
     .ans-tag { color: #059669; font-weight: 700; font-size: calc(var(--font-size) - 0.5pt); margin-left: 4px; }
     .empty-state {
       text-align: center; color: #64748b; padding: 60px 20px;
@@ -297,7 +307,7 @@
     <h1>Elsherif <span>Exam Studio</span></h1>
     <p class="subtitle">
       Build custom bilingual (Arabic / English) exams from scratch or load a structured JSON file.
-      Shuffle items or whole question order, drag to reorder questions, toggle answer keys, and export print-ready A4 PDFs or editable Word (.docx) files.
+      17 question types, drag-and-drop ordering, dual shuffler, answer keys, and print-ready A4 PDF or editable Word (.docx) export.
     </p>
 
     <div class="hero-actions">
@@ -313,8 +323,8 @@
         <p>Download the clean JSON template, prepare your questions externally or via AI, and upload it in one click.</p>
       </div>
       <div class="feature-card">
-        <h3>2. 10 Question Types</h3>
-        <p>MCQ, Correct Form, Reorder, Listening T/F, Listening Complete, Reading, Fill in the Blanks, Read &amp; Match, Punctuate, and Writing.</p>
+        <h3>2. 17 Question Types</h3>
+        <p>Primary, Prep, &amp; Secondary formats including MCQ (4 or 5/2), Translation (written &amp; MCQ), Novel, Story, Rewrite, and Dialogue.</p>
       </div>
       <div class="feature-card">
         <h3>3. Dual Shuffler &amp; Drag-Drop</h3>
@@ -372,7 +382,7 @@
   </section>
 
   <script>
-    const STORAGE_KEY = "elsherif_exam_studio_v4";
+    const STORAGE_KEY = "elsherif_exam_studio_v5";
 
     const blankExam = {
       header: {
@@ -415,49 +425,18 @@
       },
       sections: [
         {
-          id: 1,
-          type: "correct_form",
-          marks: 2,
-          title: "Read and write the correct form of the word(s) between brackets.",
+          id: 1, type: "mcq_two", marks: 2,
+          title: "Choose the TWO correct answers out of the FIVE options given:",
           items: [
-            { prompt: "Example sentence ________ (wrong_word).", answer: "correct_word" }
+            {
+              question: "We should preserve our historical monuments. The synonyms of 'preserve' are ________.",
+              options: ["protect", "destroy", "remove", "damage", "conserve"],
+              answer: "protect, conserve"
+            }
           ]
         },
         {
-          id: 2,
-          type: "reorder",
-          marks: 2,
-          title: "Put the words in the correct order to make sentences.",
-          items: [
-            { words: ["word1", "word2", "word3", "word4"], answer: "Correct ordered sentence." }
-          ]
-        },
-        {
-          id: 3,
-          type: "listening_tf",
-          marks: 4,
-          title: "Listen and write (T) for True or (F) for False.",
-          passage: "Put the listening script text here.",
-          items: [
-            { statement: "Example listening statement.", answer: "T" }
-          ]
-        },
-        {
-          id: 4,
-          type: "listening_complete",
-          marks: 3,
-          title: "Listen and complete:",
-          passage: "Put the listening script text here.",
-          items: [
-            { prompt: "Maged's mom invited him to go to the ................ garden with her.", answer: "community" },
-            { prompt: "At first, the community garden was dirty and ................ .", answer: "messy" },
-            { prompt: "Maged is a ................ boy and he went to help his mom.", answer: "helpful" }
-          ]
-        },
-        {
-          id: 5,
-          type: "mcq",
-          marks: 4,
+          id: 2, type: "mcq", marks: 4,
           title: "Choose the correct answer from a, b, c or d.",
           items: [
             {
@@ -468,64 +447,129 @@
           ]
         },
         {
-          id: 6,
-          type: "read_match",
-          marks: 4,
-          title: "Read and match (A) with (B):",
-          column_a: [
-            "We usually plant",
-            "I prefer to eat fruit that is natural",
-            "The park is",
-            "A railway line is"
-          ],
-          column_b: [
-            "on the other side of the street.",
-            "a road for trains.",
-            "a road for cars.",
-            "tomatoes, peppers and onions.",
-            "and organic with no chemicals."
-          ],
-          answer: "1-d, 2-e, 3-a, 4-b"
+          id: 3, type: "correct_form", marks: 2,
+          title: "Read and write the correct form of the word(s) between brackets.",
+          items: [
+            { prompt: "Example sentence ________ (wrong_word).", answer: "correct_word" }
+          ]
         },
         {
-          id: 7,
-          type: "reading",
-          marks: 5,
+          id: 4, type: "rewrite", marks: 3,
+          title: "Rewrite the following sentences using the word(s) in brackets:",
+          items: [
+            { prompt: "I didn't see her, so I didn't invite her.", cue: "If", answer: "If I had seen her, I would have invited her." }
+          ]
+        },
+        {
+          id: 5, type: "reorder", marks: 2,
+          title: "Put the words in the correct order to make sentences.",
+          items: [
+            { words: ["word1", "word2", "word3", "word4"], answer: "Correct ordered sentence." }
+          ]
+        },
+        {
+          id: 6, type: "listening_tf", marks: 4,
+          title: "Listen and write (T) for True or (F) for False.",
+          passage: "Put the listening script text here.",
+          items: [
+            { statement: "Example listening statement.", answer: "T" }
+          ]
+        },
+        {
+          id: 7, type: "listening_complete", marks: 3,
+          title: "Listen and complete:",
+          passage: "Put the listening script text here.",
+          items: [
+            { prompt: "Maged's mom invited him to go to the ................ garden with her.", answer: "community" }
+          ]
+        },
+        {
+          id: 8, type: "dialogue", marks: 5,
+          title: "Finish the following dialogue:",
+          context: "Hana is inviting Remas to her sister's wedding party.",
+          turns: [
+            { speaker: "Hana", text: "Good evening, Remas. How are you?", is_blank: false, answer: "" },
+            { speaker: "Remas", text: "(1) ..................................................................", is_blank: true, answer: "Good evening, Hana. I'm fine, thanks." }
+          ]
+        },
+        {
+          id: 9, type: "read_match", marks: 4,
+          title: "Read and match (A) with (B):",
+          column_a: ["We usually plant", "The park is"],
+          column_b: ["on the other side of the street.", "tomatoes, peppers and onions.", "a road for cars."],
+          answer: "1-b, 2-a"
+        },
+        {
+          id: 10, type: "reading", marks: 5,
           title: "Read the passage then answer the questions:",
           passage: "Put the full reading comprehension passage here.",
           mcq: [
-            {
-              question: "Example reading MCQ ________.",
-              options: ["option A", "option B", "option C", "option D"],
-              answer: "option A"
-            }
+            { question: "Example reading MCQ ________.", options: ["option A", "option B", "option C", "option D"], answer: "option A" }
           ],
           open: [
             { question: "Example open-ended question?", answer: "Sample expected answer." }
           ]
         },
         {
-          id: 8,
-          type: "fill_box",
-          marks: 4,
+          id: 11, type: "fill_box", marks: 4,
           title: "Read and complete the text with the words from the box:",
           word_bank: ["word1", "word2", "word3"],
           text: "Write text with ________ and ________ blanks here.",
           answer: "word1 / word2"
         },
         {
-          id: 9,
-          type: "punctuate",
-          marks: 2,
+          id: 12, type: "novel", marks: 3,
+          title: "Novel:",
+          novel_title: "The Old Man and the Sea",
+          items: [
+            { question: "How does Hemingway use Santiago's eyes to show his inner spirit?", answer: "Sample answer." }
+          ]
+        },
+        {
+          id: 13, type: "story", marks: 4,
+          title: "The story:",
+          story_title: "The School Garden Project",
+          mcq: [
+            { question: "Zeina found that Sarah was a student who was very ________.", options: ["strong", "organized", "good with tools", "lazy"], answer: "organized" }
+          ],
+          open: [
+            { question: "Why did Zeina feel hurt during the meeting?", answer: "Sample answer." }
+          ]
+        },
+        {
+          id: 14, type: "translation", marks: 4,
+          title: "Translation:",
+          to_arabic: "We should have a good character to win people's respect.",
+          to_arabic_answer: "يجب أن نتحلى بأخلاق حسنة لنكسب احترام الناس.",
+          to_english: "يتمتع تراث مصر بجذور عميقة في حضارتها القديمة.",
+          to_english_answer: "Egypt's heritage has deep roots in its ancient civilization."
+        },
+        {
+          id: 15, type: "translation_mcq", marks: 2,
+          title: "Choose the correct English Translation from a, b, c, or d:",
+          direction: "ar_to_en",
+          items: [
+            {
+              prompt: "من خلال ممارسة الرياضات، يكتسب الأشخاص الكثير من الخصال الحسنة.",
+              options: [
+                "Through practicing sports, people gain good traits.",
+                "Through practicing sports, people gain good trials.",
+                "Through practicing sports, people lose good traits.",
+                "Through practicing sports, people grow good traits."
+              ],
+              answer: "Through practicing sports, people gain good traits."
+            }
+          ]
+        },
+        {
+          id: 16, type: "punctuate", marks: 2,
           title: "Punctuate the following.",
           items: [
             { prompt: "example unpunctuated sentence", answer: "Example unpunctuated sentence." }
           ]
         },
         {
-          id: 10,
-          type: "writing",
-          marks: 7,
+          id: 17, type: "writing", marks: 7,
           title: "Write a paragraph of about Sixty (60) words using the following guiding elements:",
           topic: "Your favorite place",
           guiding_elements: ["food - weather", "places - activities"],
@@ -644,14 +688,21 @@
     function addSection() {
       const type = document.getElementById("newSecType").value;
       const templates = {
+        mcq: { title: "Choose the correct answer from a, b, c or d.", marks: 4, items: [{ question: "Question text ________.", options: ["opt1", "opt2", "opt3", "opt4"], answer: "opt1" }] },
+        mcq_two: { title: "Choose the TWO correct answers out of the FIVE options given:", marks: 2, items: [{ question: "Question text ________.", options: ["opt1", "opt2", "opt3", "opt4", "opt5"], answer: "opt1, opt2" }] },
         correct_form: { title: "Read and write the correct form of the word(s) between brackets.", marks: 2, items: [{ prompt: "Sentence ________ (word).", answer: "" }] },
+        rewrite: { title: "Rewrite the following sentences using the word(s) in brackets:", marks: 3, items: [{ prompt: "Original sentence.", cue: "If", answer: "" }] },
         reorder: { title: "Put the words in the correct order to make sentences.", marks: 2, items: [{ words: ["word1", "word2", "word3"], answer: "" }] },
         listening_tf: { title: "Listen and write (T) for True or (F) for False.", marks: 4, passage: "Write listening text here...", items: [{ statement: "Statement 1.", answer: "T" }] },
         listening_complete: { title: "Listen and complete:", marks: 3, passage: "Write listening text here...", items: [{ prompt: "Sentence with ................ blank.", answer: "" }] },
-        mcq: { title: "Choose the correct answer from a, b, c or d.", marks: 4, items: [{ question: "Question text ________.", options: ["opt1", "opt2", "opt3", "opt4"], answer: "opt1" }] },
+        dialogue: { title: "Finish the following dialogue:", marks: 5, context: "Context line here...", turns: [{ speaker: "Ali", text: "Hello! How are you?", is_blank: false, answer: "" }, { speaker: "Omar", text: "(1) ....................................................", is_blank: true, answer: "I'm fine, thanks." }] },
         read_match: { title: "Read and match (A) with (B):", marks: 4, column_a: ["Item 1", "Item 2"], column_b: ["Match a", "Match b", "Extra distractor"], answer: "1-a, 2-b" },
         reading: { title: "Read the passage then answer the questions:", marks: 5, passage: "Write reading passage here...", mcq: [{ question: "MCQ question?", options: ["a", "b", "c", "d"], answer: "a" }], open: [{ question: "Open question?", answer: "" }] },
         fill_box: { title: "Read and complete the text with the words from the box:", marks: 4, word_bank: ["word1", "word2"], text: "Text with ________ and ________.", answer: "" },
+        novel: { title: "Novel:", marks: 3, novel_title: "The Old Man and the Sea", items: [{ question: "Novel question?", answer: "" }] },
+        story: { title: "The story:", marks: 4, story_title: "Story Title", mcq: [{ question: "MCQ question?", options: ["a", "b", "c", "d"], answer: "a" }], open: [{ question: "Open question?", answer: "" }] },
+        translation: { title: "Translation:", marks: 4, to_arabic: "English sentence to translate into Arabic.", to_arabic_answer: "", to_english: "جملة عربية للترجمة إلى اللغة الإنجليزية.", to_english_answer: "" },
+        translation_mcq: { title: "Choose the correct English Translation from a, b, c, or d:", marks: 2, direction: "ar_to_en", items: [{ prompt: "جملة عربية للترجمة", options: ["Option A", "Option B", "Option C", "Option D"], answer: "Option A" }] },
         punctuate: { title: "Punctuate the following.", marks: 2, items: [{ prompt: "did ali go to cairo", answer: "Did Ali go to Cairo?" }] },
         writing: { title: "Write a paragraph of about Sixty (60) words using the following guiding elements:", marks: 7, topic: "Your Topic", guiding_elements: [], lines: 4, answer: "" }
       };
@@ -676,13 +727,18 @@
     function addItem(secIdx, subList) {
       const s = examData.sections[secIdx];
       if (s.type === "correct_form") s.items.push({ prompt: "New sentence ________ (word).", answer: "" });
+      else if (s.type === "rewrite") s.items.push({ prompt: "New sentence.", cue: "word", answer: "" });
       else if (s.type === "reorder") s.items.push({ words: ["word1", "word2", "word3"], answer: "" });
       else if (s.type === "listening_tf") s.items.push({ statement: "New statement.", answer: "T" });
       else if (s.type === "listening_complete") s.items.push({ prompt: "New sentence with ................ blank.", answer: "" });
       else if (s.type === "mcq") s.items.push({ question: "New question ________.", options: ["a", "b", "c", "d"], answer: "" });
+      else if (s.type === "mcq_two") s.items.push({ question: "New question ________.", options: ["a", "b", "c", "d", "e"], answer: "" });
+      else if (s.type === "novel") s.items.push({ question: "New novel question?", answer: "" });
+      else if (s.type === "translation_mcq") s.items.push({ prompt: "New sentence", options: ["A", "B", "C", "D"], answer: "" });
       else if (s.type === "punctuate") s.items.push({ prompt: "new sentence", answer: "" });
-      else if (s.type === "reading" && subList === "mcq") s.mcq.push({ question: "New MCQ?", options: ["a", "b", "c", "d"], answer: "" });
-      else if (s.type === "reading" && subList === "open") s.open.push({ question: "New question?", answer: "" });
+      else if (s.type === "dialogue") s.turns.push({ speaker: "Speaker", text: "( ) ........................................", is_blank: true, answer: "" });
+      else if ((s.type === "reading" || s.type === "story") && subList === "mcq") s.mcq.push({ question: "New MCQ?", options: ["a", "b", "c", "d"], answer: "" });
+      else if ((s.type === "reading" || s.type === "story") && subList === "open") s.open.push({ question: "New question?", answer: "" });
       saveState(); renderEditor(); render();
     }
 
@@ -721,7 +777,6 @@
       e.dataTransfer.setData("text/plain", String(itemIdx));
       e.currentTarget.classList.add("dragging");
     }
-
     function onItemDragOver(e, secIdx, subList) {
       if (!dragState) return;
       if (dragState.secIdx !== secIdx || dragState.subList !== (subList || "")) return;
@@ -729,37 +784,24 @@
       e.dataTransfer.dropEffect = "move";
       e.currentTarget.classList.add("drag-over");
     }
-
-    function onItemDragLeave(e) {
-      e.currentTarget.classList.remove("drag-over");
-    }
-
+    function onItemDragLeave(e) { e.currentTarget.classList.remove("drag-over"); }
     function onItemDrop(e, secIdx, subList, targetIdx) {
       e.preventDefault();
       e.currentTarget.classList.remove("drag-over");
-      if (!dragState) return;
-      if (dragState.secIdx !== secIdx || dragState.subList !== (subList || "")) {
-        dragState = null;
-        return;
-      }
+      if (!dragState || dragState.secIdx !== secIdx || dragState.subList !== (subList || "")) { dragState = null; return; }
       const fromIdx = dragState.itemIdx;
       dragState = null;
       if (fromIdx === targetIdx) return;
-
       const list = subList ? examData.sections[secIdx][subList] : examData.sections[secIdx].items;
       const [moved] = list.splice(fromIdx, 1);
       list.splice(targetIdx, 0, moved);
-      saveState();
-      renderEditor();
-      render();
+      saveState(); renderEditor(); render();
     }
-
     function onItemDragEnd(e) {
       e.currentTarget.classList.remove("dragging");
       dragState = null;
       document.querySelectorAll(".item-box.drag-over").forEach(el => el.classList.remove("drag-over"));
     }
-
     function dragAttrs(sIdx, subList, i) {
       const subArg = subList ? `'${subList}'` : "null";
       return `draggable="true" ondragstart="onItemDragStart(event, ${sIdx}, ${subArg}, ${i})" ondragover="onItemDragOver(event, ${sIdx}, ${subArg})" ondragleave="onItemDragLeave(event)" ondrop="onItemDrop(event, ${sIdx}, ${subArg}, ${i})" ondragend="onItemDragEnd(event)"`;
@@ -788,14 +830,21 @@
 
         <div class="add-bar">
           <select id="newSecType">
-            <option value="mcq">Multiple Choice (MCQ)</option>
-            <option value="listening_complete">Listening (Complete)</option>
-            <option value="listening_tf">Listening (True / False)</option>
-            <option value="read_match">Read and Match (A) with (B)</option>
+            <option value="mcq">MCQ (4 options, 1 answer)</option>
+            <option value="mcq_two">MCQ (5 options, 2 answers)</option>
             <option value="correct_form">Correct Form (Brackets)</option>
+            <option value="rewrite">Rewrite Sentences</option>
             <option value="reorder">Reorder Sentences</option>
+            <option value="listening_tf">Listening (True / False)</option>
+            <option value="listening_complete">Listening (Complete)</option>
+            <option value="dialogue">Finish the Dialogue</option>
+            <option value="read_match">Read and Match (A) with (B)</option>
             <option value="reading">Reading Comprehension</option>
             <option value="fill_box">Fill in the Blanks (Word Bank)</option>
+            <option value="novel">Novel Questions</option>
+            <option value="story">Story (MCQ + Open)</option>
+            <option value="translation">Translation (Written AR/EN)</option>
+            <option value="translation_mcq">Translation (MCQ)</option>
             <option value="punctuate">Punctuate</option>
             <option value="writing">Paragraph / Writing</option>
           </select>
@@ -823,61 +872,80 @@
         if (sec.type === "correct_form" || sec.type === "punctuate") {
           (sec.items || []).forEach((it, i) => {
             html += `<div class="item-box" ${dragAttrs(sIdx, null, i)}>
-              <div class="ed-row"><label><span class="drag-handle" title="Drag to reorder">⋮⋮</span>Sentence ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
+              <div class="ed-row"><label><span class="drag-handle">⋮⋮</span>Sentence ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
               <input type="text" value="${esc(it.prompt)}" oninput="updateItem(${sIdx}, null, ${i}, 'prompt', this.value)"></div>
               <div class="ed-row"><label>Answer</label><input type="text" value="${esc(it.answer)}" oninput="updateItem(${sIdx}, null, ${i}, 'answer', this.value)"></div>
+            </div>`;
+          });
+          html += `<button class="btn sm" onclick="addItem(${sIdx})">+ Add Item</button>`;
+        } else if (sec.type === "rewrite") {
+          (sec.items || []).forEach((it, i) => {
+            html += `<div class="item-box" ${dragAttrs(sIdx, null, i)}>
+              <div class="ed-row"><label><span class="drag-handle">⋮⋮</span>Sentence ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
+              <input type="text" value="${esc(it.prompt)}" oninput="updateItem(${sIdx}, null, ${i}, 'prompt', this.value)"></div>
+              <div class="ed-grid2">
+                <div class="ed-row"><label>Cue Word (brackets)</label><input type="text" value="${esc(it.cue)}" oninput="updateItem(${sIdx}, null, ${i}, 'cue', this.value)"></div>
+                <div class="ed-row"><label>Answer</label><input type="text" value="${esc(it.answer)}" oninput="updateItem(${sIdx}, null, ${i}, 'answer', this.value)"></div>
+              </div>
             </div>`;
           });
           html += `<button class="btn sm" onclick="addItem(${sIdx})">+ Add Item</button>`;
         } else if (sec.type === "reorder") {
           (sec.items || []).forEach((it, i) => {
             html += `<div class="item-box" ${dragAttrs(sIdx, null, i)}>
-              <div class="ed-row"><label><span class="drag-handle" title="Drag to reorder">⋮⋮</span>Words (comma-separated) ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
+              <div class="ed-row"><label><span class="drag-handle">⋮⋮</span>Words (comma-separated) ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
               <input type="text" value="${esc((it.words||[]).join(', '))}" oninput="updateItem(${sIdx}, null, ${i}, 'words', this.value)"></div>
               <div class="ed-row"><label>Answer</label><input type="text" value="${esc(it.answer)}" oninput="updateItem(${sIdx}, null, ${i}, 'answer', this.value)"></div>
             </div>`;
           });
           html += `<button class="btn sm" onclick="addItem(${sIdx})">+ Add Item</button>`;
-        } else if (sec.type === "listening_tf") {
+        } else if (sec.type === "listening_tf" || sec.type === "listening_complete") {
           html += `<div class="ed-row"><label>Listening Passage</label><textarea rows="3" oninput="updateSec(${sIdx}, 'passage', this.value)">${esc(sec.passage)}</textarea></div>`;
+          const field = sec.type === "listening_tf" ? "statement" : "prompt";
           (sec.items || []).forEach((it, i) => {
             html += `<div class="item-box" ${dragAttrs(sIdx, null, i)}>
-              <div class="ed-row"><label><span class="drag-handle" title="Drag to reorder">⋮⋮</span>Statement ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
-              <input type="text" value="${esc(it.statement)}" oninput="updateItem(${sIdx}, null, ${i}, 'statement', this.value)"></div>
-              <div class="ed-row"><label>Answer (T/F)</label><input type="text" value="${esc(it.answer)}" oninput="updateItem(${sIdx}, null, ${i}, 'answer', this.value)"></div>
-            </div>`;
-          });
-          html += `<button class="btn sm" onclick="addItem(${sIdx})">+ Add Item</button>`;
-        } else if (sec.type === "listening_complete") {
-          html += `<div class="ed-row"><label>Listening Passage (optional)</label><textarea rows="3" oninput="updateSec(${sIdx}, 'passage', this.value)">${esc(sec.passage)}</textarea></div>`;
-          (sec.items || []).forEach((it, i) => {
-            html += `<div class="item-box" ${dragAttrs(sIdx, null, i)}>
-              <div class="ed-row"><label><span class="drag-handle" title="Drag to reorder">⋮⋮</span>Sentence ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
-              <input type="text" value="${esc(it.prompt)}" oninput="updateItem(${sIdx}, null, ${i}, 'prompt', this.value)"></div>
+              <div class="ed-row"><label><span class="drag-handle">⋮⋮</span>Item ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
+              <input type="text" value="${esc(it[field])}" oninput="updateItem(${sIdx}, null, ${i}, '${field}', this.value)"></div>
               <div class="ed-row"><label>Answer</label><input type="text" value="${esc(it.answer)}" oninput="updateItem(${sIdx}, null, ${i}, 'answer', this.value)"></div>
             </div>`;
           });
           html += `<button class="btn sm" onclick="addItem(${sIdx})">+ Add Item</button>`;
-        } else if (sec.type === "mcq") {
+        } else if (sec.type === "dialogue") {
+          html += `<div class="ed-row"><label>Context Line (optional)</label><input type="text" value="${esc(sec.context)}" oninput="updateSec(${sIdx}, 'context', this.value)"></div>`;
+          (sec.turns || []).forEach((t, i) => {
+            html += `<div class="item-box" ${dragAttrs(sIdx, 'turns', i)}>
+              <div class="ed-grid2">
+                <div class="ed-row"><label><span class="drag-handle">⋮⋮</span>Speaker</label><input type="text" value="${esc(t.speaker)}" oninput="updateItem(${sIdx}, 'turns', ${i}, 'speaker', this.value)"></div>
+                <div class="ed-row"><label>Answer (if blank) <a href="#" onclick="delItem(${sIdx}, 'turns', ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label><input type="text" value="${esc(t.answer)}" oninput="updateItem(${sIdx}, 'turns', ${i}, 'answer', this.value)"></div>
+              </div>
+              <div class="ed-row"><label>Line Text</label><input type="text" value="${esc(t.text)}" oninput="updateItem(${sIdx}, 'turns', ${i}, 'text', this.value)"></div>
+            </div>`;
+          });
+          html += `<button class="btn sm" onclick="addItem(${sIdx}, 'turns')">+ Add Turn</button>`;
+        } else if (sec.type === "mcq" || sec.type === "mcq_two") {
           (sec.items || []).forEach((it, i) => {
             html += `<div class="item-box" ${dragAttrs(sIdx, null, i)}>
-              <div class="ed-row"><label><span class="drag-handle" title="Drag to reorder">⋮⋮</span>Question ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
+              <div class="ed-row"><label><span class="drag-handle">⋮⋮</span>Question ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
               <input type="text" value="${esc(it.question)}" oninput="updateItem(${sIdx}, null, ${i}, 'question', this.value)"></div>
-              <div class="ed-row"><label>Options (comma-separated)</label><input type="text" value="${esc((it.options||[]).join(', '))}" oninput="updateItem(${sIdx}, null, ${i}, 'options', this.value)"></div>
-              <div class="ed-row"><label>Correct Answer</label><input type="text" value="${esc(it.answer)}" oninput="updateItem(${sIdx}, null, ${i}, 'answer', this.value)"></div>
+              <div class="ed-row"><label>Options (comma-separated${sec.type==='mcq_two' ? ' — 5 options' : ''})</label><input type="text" value="${esc((it.options||[]).join(', '))}" oninput="updateItem(${sIdx}, null, ${i}, 'options', this.value)"></div>
+              <div class="ed-row"><label>Correct Answer${sec.type==='mcq_two' ? '(s)' : ''}</label><input type="text" value="${esc(it.answer)}" oninput="updateItem(${sIdx}, null, ${i}, 'answer', this.value)"></div>
             </div>`;
           });
           html += `<button class="btn sm" onclick="addItem(${sIdx})">+ Add MCQ</button>`;
         } else if (sec.type === "read_match") {
           html += `<div class="ed-row"><label>Column (A) items — one per line</label><textarea rows="4" oninput="examData.sections[${sIdx}].column_a=this.value.split('\\n').map(x=>x.trim()).filter(Boolean);saveState();render();">${esc((sec.column_a||[]).join('\n'))}</textarea></div>`;
-          html += `<div class="ed-row"><label>Column (B) items — one per line (extras allowed)</label><textarea rows="5" oninput="examData.sections[${sIdx}].column_b=this.value.split('\\n').map(x=>x.trim()).filter(Boolean);saveState();render();">${esc((sec.column_b||[]).join('\n'))}</textarea></div>`;
-          html += `<div class="ed-row"><label>Answer Key (e.g. 1-d, 2-e, 3-a, 4-b)</label><input type="text" value="${esc(sec.answer)}" oninput="updateSec(${sIdx}, 'answer', this.value)"></div>`;
-        } else if (sec.type === "reading") {
-          html += `<div class="ed-row"><label>Reading Passage</label><textarea rows="4" oninput="updateSec(${sIdx}, 'passage', this.value)">${esc(sec.passage)}</textarea></div>`;
+          html += `<div class="ed-row"><label>Column (B) items — one per line</label><textarea rows="5" oninput="examData.sections[${sIdx}].column_b=this.value.split('\\n').map(x=>x.trim()).filter(Boolean);saveState();render();">${esc((sec.column_b||[]).join('\n'))}</textarea></div>`;
+          html += `<div class="ed-row"><label>Answer Key (e.g. 1-b, 2-a)</label><input type="text" value="${esc(sec.answer)}" oninput="updateSec(${sIdx}, 'answer', this.value)"></div>`;
+        } else if (sec.type === "reading" || sec.type === "story") {
+          if (sec.type === "reading") {
+            html += `<div class="ed-row"><label>Reading Passage</label><textarea rows="4" oninput="updateSec(${sIdx}, 'passage', this.value)">${esc(sec.passage)}</textarea></div>`;
+          } else {
+            html += `<div class="ed-row"><label>Story Title</label><input type="text" value="${esc(sec.story_title)}" oninput="updateSec(${sIdx}, 'story_title', this.value)"></div>`;
+          }
           html += `<div style="font-size:11px;font-weight:700;margin:4px 0;">A) MCQs</div>`;
           (sec.mcq || []).forEach((it, i) => {
             html += `<div class="item-box" ${dragAttrs(sIdx, 'mcq', i)}>
-              <div class="ed-row"><label><span class="drag-handle" title="Drag to reorder">⋮⋮</span>MCQ ${i+1} <a href="#" onclick="delItem(${sIdx}, 'mcq', ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
+              <div class="ed-row"><label><span class="drag-handle">⋮⋮</span>MCQ ${i+1} <a href="#" onclick="delItem(${sIdx}, 'mcq', ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
               <input type="text" value="${esc(it.question)}" oninput="updateItem(${sIdx}, 'mcq', ${i}, 'question', this.value)"></div>
               <div class="ed-row"><label>Options (comma-separated)</label><input type="text" value="${esc((it.options||[]).join(', '))}" oninput="updateItem(${sIdx}, 'mcq', ${i}, 'options', this.value)"></div>
               <div class="ed-row"><label>Answer</label><input type="text" value="${esc(it.answer)}" oninput="updateItem(${sIdx}, 'mcq', ${i}, 'answer', this.value)"></div>
@@ -887,12 +955,38 @@
           html += `<div style="font-size:11px;font-weight:700;margin:6px 0 4px;">B) Open Questions</div>`;
           (sec.open || []).forEach((it, i) => {
             html += `<div class="item-box" ${dragAttrs(sIdx, 'open', i)}>
-              <div class="ed-row"><label><span class="drag-handle" title="Drag to reorder">⋮⋮</span>Question ${i+1} <a href="#" onclick="delItem(${sIdx}, 'open', ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
+              <div class="ed-row"><label><span class="drag-handle">⋮⋮</span>Question ${i+1} <a href="#" onclick="delItem(${sIdx}, 'open', ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
               <input type="text" value="${esc(it.question)}" oninput="updateItem(${sIdx}, 'open', ${i}, 'question', this.value)"></div>
               <div class="ed-row"><label>Answer</label><input type="text" value="${esc(it.answer)}" oninput="updateItem(${sIdx}, 'open', ${i}, 'answer', this.value)"></div>
             </div>`;
           });
           html += `<button class="btn sm" onclick="addItem(${sIdx}, 'open')">+ Add Open Q</button>`;
+        } else if (sec.type === "novel") {
+          html += `<div class="ed-row"><label>Novel Title</label><input type="text" value="${esc(sec.novel_title)}" oninput="updateSec(${sIdx}, 'novel_title', this.value)"></div>`;
+          (sec.items || []).forEach((it, i) => {
+            html += `<div class="item-box" ${dragAttrs(sIdx, null, i)}>
+              <div class="ed-row"><label><span class="drag-handle">⋮⋮</span>Question ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
+              <input type="text" value="${esc(it.question)}" oninput="updateItem(${sIdx}, null, ${i}, 'question', this.value)"></div>
+              <div class="ed-row"><label>Answer</label><input type="text" value="${esc(it.answer)}" oninput="updateItem(${sIdx}, null, ${i}, 'answer', this.value)"></div>
+            </div>`;
+          });
+          html += `<button class="btn sm" onclick="addItem(${sIdx})">+ Add Question</button>`;
+        } else if (sec.type === "translation") {
+          html += `<div class="ed-row"><label>A) Translate into Arabic (English text)</label><textarea rows="2" oninput="updateSec(${sIdx}, 'to_arabic', this.value)">${esc(sec.to_arabic)}</textarea></div>`;
+          html += `<div class="ed-row"><label>Arabic Model Answer</label><input type="text" value="${esc(sec.to_arabic_answer)}" oninput="updateSec(${sIdx}, 'to_arabic_answer', this.value)"></div>`;
+          html += `<div class="ed-row"><label>B) Translate into English (Arabic text)</label><textarea rows="2" oninput="updateSec(${sIdx}, 'to_english', this.value)">${esc(sec.to_english)}</textarea></div>`;
+          html += `<div class="ed-row"><label>English Model Answer</label><input type="text" value="${esc(sec.to_english_answer)}" oninput="updateSec(${sIdx}, 'to_english_answer', this.value)"></div>`;
+        } else if (sec.type === "translation_mcq") {
+          html += `<div class="ed-row"><label>Direction</label><select onchange="updateSec(${sIdx}, 'direction', this.value)"><option value="ar_to_en" ${sec.direction!=='en_to_ar'?'selected':''}>Arabic → English Options</option><option value="en_to_ar" ${sec.direction==='en_to_ar'?'selected':''}>English → Arabic Options</option></select></div>`;
+          (sec.items || []).forEach((it, i) => {
+            html += `<div class="item-box" ${dragAttrs(sIdx, null, i)}>
+              <div class="ed-row"><label><span class="drag-handle">⋮⋮</span>Prompt ${i+1} <a href="#" onclick="delItem(${sIdx}, null, ${i});return false;" style="color:#dc2626;float:right;">Delete</a></label>
+              <textarea rows="2" oninput="updateItem(${sIdx}, null, ${i}, 'prompt', this.value)">${esc(it.prompt)}</textarea></div>
+              <div class="ed-row"><label>Options (comma-separated)</label><textarea rows="3" oninput="updateItem(${sIdx}, null, ${i}, 'options', this.value)">${esc((it.options||[]).join(', '))}</textarea></div>
+              <div class="ed-row"><label>Correct Answer</label><input type="text" value="${esc(it.answer)}" oninput="updateItem(${sIdx}, null, ${i}, 'answer', this.value)"></div>
+            </div>`;
+          });
+          html += `<button class="btn sm" onclick="addItem(${sIdx})">+ Add Translation MCQ</button>`;
         } else if (sec.type === "fill_box") {
           html += `<div class="ed-row"><label>Word Bank (comma-separated)</label><input type="text" value="${esc((sec.word_bank||[]).join(', '))}" oninput="examData.sections[${sIdx}].word_bank=this.value.split(',').map(x=>x.trim()).filter(Boolean);saveState();render();"></div>`;
           html += `<div class="ed-row"><label>Text with Blanks</label><textarea rows="3" oninput="updateSec(${sIdx}, 'text', this.value)">${esc(sec.text)}</textarea></div>`;
@@ -918,10 +1012,10 @@
 
     function shuffleItems() {
       for (const sec of examData.sections) {
-        if (["correct_form", "reorder", "listening_tf", "listening_complete", "punctuate"].includes(sec.type)) shuffleArray(sec.items || []);
-        else if (sec.type === "mcq") { shuffleArray(sec.items || []); (sec.items || []).forEach(item => shuffleArray(item.options || [])); }
+        if (["correct_form", "rewrite", "reorder", "listening_tf", "listening_complete", "novel", "punctuate"].includes(sec.type)) shuffleArray(sec.items || []);
+        else if (["mcq", "mcq_two", "translation_mcq"].includes(sec.type)) { shuffleArray(sec.items || []); (sec.items || []).forEach(item => shuffleArray(item.options || [])); }
         else if (sec.type === "read_match") { shuffleArray(sec.column_a || []); shuffleArray(sec.column_b || []); }
-        else if (sec.type === "reading") (sec.mcq || []).forEach(item => shuffleArray(item.options || []));
+        else if (sec.type === "reading" || sec.type === "story") (sec.mcq || []).forEach(item => shuffleArray(item.options || []));
         else if (sec.type === "fill_box") shuffleArray(sec.word_bank || []);
       }
       saveState(); renderEditor(); render();
@@ -997,10 +1091,18 @@
       html += `<div class="questions ${layout}">`;
       const letters = ["a", "b", "c", "d", "e", "f", "g", "h"];
       for (const sec of examData.sections) {
-        html += `<div class="section"><div class="sec-title">${sec.id}- ${esc(sec.title)}</div>`;
+        const extraTitle = sec.type === "novel" && sec.novel_title ? ` ${esc(sec.novel_title)}`
+          : sec.type === "story" && sec.story_title ? ` "${esc(sec.story_title)}"` : "";
+        html += `<div class="section"><div class="sec-title">${sec.id}- ${esc(sec.title)}${extraTitle}</div>`;
+
         if (sec.type === "correct_form") {
           (sec.items || []).forEach((it, i) => {
             html += `<div>${i+1}- ${esc(it.prompt)}${showAns && it.answer ? `<span class="ans-tag">[${esc(it.answer)}]</span>` : ""}</div>`;
+          });
+        } else if (sec.type === "rewrite") {
+          (sec.items || []).forEach((it, i) => {
+            html += `<div class="rewrite-row"><span>${i+1}- ${esc(it.prompt)}</span><span class="cue-word">(${esc(it.cue || "")})</span></div>` +
+              `<div>${showAns && it.answer ? `<span class="ans-tag">${esc(it.answer)}</span>` : `<span class="dotted"></span>`}</div>`;
           });
         } else if (sec.type === "reorder") {
           (sec.items || []).forEach((it, i) => {
@@ -1016,9 +1118,19 @@
           (sec.items || []).forEach((it, i) => {
             html += `<div><strong>${i+1}.</strong> ${esc(it.prompt)}${showAns && it.answer ? `<span class="ans-tag">[${esc(it.answer)}]</span>` : ""}</div>`;
           });
+        } else if (sec.type === "dialogue") {
+          if (sec.context) html += `<div class="dialogue-context">${esc(sec.context)}</div>`;
+          (sec.turns || []).forEach(t => {
+            html += `<div class="dialogue-turn"><span class="dialogue-speaker">${esc(t.speaker)}:</span><span>${esc(t.text)}${showAns && t.answer ? `<span class="ans-tag">[${esc(t.answer)}]</span>` : ""}</span></div>`;
+          });
         } else if (sec.type === "mcq") {
           (sec.items || []).forEach((it, i) => {
             html += `<div>${i+1}- ${esc(it.question)}${showAns && it.answer ? `<span class="ans-tag">[${esc(it.answer)}]</span>` : ""}</div><div class="opts">` +
+              (it.options || []).map((o, idx) => `<span>${letters[idx] || "•"}) ${esc(o)}</span>`).join("") + `</div>`;
+          });
+        } else if (sec.type === "mcq_two") {
+          (sec.items || []).forEach((it, i) => {
+            html += `<div>${i+1}- ${esc(it.question)}${showAns && it.answer ? `<span class="ans-tag">[${esc(it.answer)}]</span>` : ""}</div><div class="opts-5">` +
               (it.options || []).map((o, idx) => `<span>${letters[idx] || "•"}) ${esc(o)}</span>`).join("") + `</div>`;
           });
         } else if (sec.type === "read_match") {
@@ -1026,16 +1138,40 @@
           const colB = (sec.column_b || []).map((x, i) => `<div class="match-item"><strong>${letters[i] || "•"}.</strong> ${esc(x)}</div>`).join("");
           html += `<table class="match-table"><thead><tr><th>(A)</th><th>(B)</th></tr></thead><tbody><tr><td>${colA}</td><td>${colB}</td></tr></tbody></table>`;
           if (showAns && sec.answer) html += `<div class="ans-tag">Answers: ${esc(sec.answer)}</div>`;
-        } else if (sec.type === "reading") {
-          html += `<div class="box">${esc(sec.passage)}</div>`;
-          html += `<div><strong>A) Choose the correct answer from a, b, c, or d:</strong></div>`;
+        } else if (sec.type === "reading" || sec.type === "story") {
+          if (sec.type === "reading") html += `<div class="box">${esc(sec.passage)}</div>`;
+          html += `<div class="sub-title">A) Choose the correct answer from a, b, c, or d:</div>`;
           (sec.mcq || []).forEach((it, i) => {
             html += `<div>${i+1}- ${esc(it.question)}${showAns && it.answer ? `<span class="ans-tag">[${esc(it.answer)}]</span>` : ""}</div><div class="opts">` +
               (it.options || []).map((o, idx) => `<span>${letters[idx] || "•"}) ${esc(o)}</span>`).join("") + `</div>`;
           });
-          html += `<div style="margin-top:2px;"><strong>B) Answer the following questions:</strong></div>`;
+          html += `<div class="sub-title">B) Answer the following questions:</div>`;
           (sec.open || []).forEach((it, i) => {
             html += `<div>${(sec.mcq||[]).length + i + 1}- ${esc(it.question)}<br>${showAns && it.answer ? `<span class="ans-tag">${esc(it.answer)}</span>` : `<span class="dotted"></span>`}</div>`;
+          });
+        } else if (sec.type === "novel") {
+          (sec.items || []).forEach((it, i) => {
+            html += `<div>${i+1}- ${esc(it.question)}<br>${showAns && it.answer ? `<span class="ans-tag">${esc(it.answer)}</span>` : `<span class="dotted"></span>`}</div>`;
+          });
+        } else if (sec.type === "translation") {
+          if (sec.to_arabic) {
+            html += `<div class="sub-title">A) Translate into Arabic:</div><div>${esc(sec.to_arabic)}</div>`;
+            html += showAns && sec.to_arabic_answer
+              ? `<div class="rtl-block ans-tag">${esc(sec.to_arabic_answer)}</div>`
+              : `<div class="line"></div>`;
+          }
+          if (sec.to_english) {
+            html += `<div class="sub-title">B) Translate into English:</div><div class="rtl-block">${esc(sec.to_english)}</div>`;
+            html += showAns && sec.to_english_answer
+              ? `<div class="ans-tag">${esc(sec.to_english_answer)}</div>`
+              : `<div class="line"></div>`;
+          }
+        } else if (sec.type === "translation_mcq") {
+          const isArPrompt = sec.direction !== "en_to_ar";
+          (sec.items || []).forEach((it, i) => {
+            html += `<div class="${isArPrompt ? 'rtl-block' : 'ltr-block'}" style="font-weight:700;">${i+1}- ${esc(it.prompt)}${showAns && it.answer ? `<span class="ans-tag">[${esc(it.answer)}]</span>` : ""}</div>`;
+            html += `<div class="opts-stack ${isArPrompt ? 'ltr-block' : 'rtl-block'}">` +
+              (it.options || []).map((o, idx) => `<span><strong>${letters[idx] || "•"})</strong> ${esc(o)}</span>`).join("") + `</div>`;
           });
         } else if (sec.type === "fill_box") {
           html += `<div class="word-bank">( ${esc((sec.word_bank||[]).join(" - "))} )</div><div>${esc(sec.text)}${showAns && sec.answer ? `<div class="ans-tag">Answers: ${esc(sec.answer)}</div>` : ""}</div>`;
@@ -1104,22 +1240,35 @@
 
       const letters = ["a", "b", "c", "d", "e", "f", "g", "h"];
       for (const sec of examData.sections) {
-        children.push(new Paragraph({ spacing: { before: 60, after: 30, line: lineTwips }, children: [new TextRun({ text: `${sec.id}- ${sec.title}`, bold: true, size: sizeHalfPt + 1 })] }));
+        const extraTitle = sec.type === "novel" && sec.novel_title ? ` ${sec.novel_title}`
+          : sec.type === "story" && sec.story_title ? ` "${sec.story_title}"` : "";
+        children.push(new Paragraph({ spacing: { before: 60, after: 30, line: lineTwips }, children: [new TextRun({ text: `${sec.id}- ${sec.title}${extraTitle}`, bold: true, size: sizeHalfPt + 1 })] }));
 
-        if (sec.type === "correct_form") {
-          (sec.items || []).forEach((it, i) => children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.prompt}`, size: sizeHalfPt })] })));
+        if (sec.type === "correct_form" || sec.type === "punctuate") {
+          (sec.items || []).forEach((it, i) => {
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.prompt}`, size: sizeHalfPt })] }));
+            if (sec.type === "punctuate") children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
+          });
+        } else if (sec.type === "rewrite") {
+          (sec.items || []).forEach((it, i) => {
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.prompt}   (${it.cue || ""})`, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
+          });
         } else if (sec.type === "reorder") {
           (sec.items || []).forEach((it, i) => {
             children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${(it.words||[]).join(" - ")}`, size: sizeHalfPt })] }));
             children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
           });
-        } else if (sec.type === "listening_tf") {
+        } else if (sec.type === "listening_tf" || sec.type === "listening_complete") {
           if (examData.settings.show_listening_text && sec.passage) children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `Listening Text: ${sec.passage}`, italics: true, size: sizeHalfPt - 1 })] }));
-          (sec.items || []).forEach((it, i) => children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.statement}   ( ........ )`, size: sizeHalfPt })] })));
-        } else if (sec.type === "listening_complete") {
-          if (examData.settings.show_listening_text && sec.passage) children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `Listening Text: ${sec.passage}`, italics: true, size: sizeHalfPt - 1 })] }));
-          (sec.items || []).forEach((it, i) => children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}. ${it.prompt}`, size: sizeHalfPt })] })));
-        } else if (sec.type === "mcq") {
+          (sec.items || []).forEach((it, i) => {
+            const text = sec.type === "listening_tf" ? `   ${i+1}- ${it.statement}   ( ........ )` : `   ${i+1}. ${it.prompt}`;
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text, size: sizeHalfPt })] }));
+          });
+        } else if (sec.type === "dialogue") {
+          if (sec.context) children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { line: lineTwips }, children: [new TextRun({ text: sec.context, bold: true, italics: true, size: sizeHalfPt })] }));
+          (sec.turns || []).forEach(t => children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${t.speaker}: `, bold: true, size: sizeHalfPt }), new TextRun({ text: t.text, size: sizeHalfPt })] })));
+        } else if (sec.type === "mcq" || sec.type === "mcq_two") {
           (sec.items || []).forEach((it, i) => {
             children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.question}`, size: sizeHalfPt })] }));
             children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      " + (it.options||[]).map((o, idx) => `${letters[idx] || "•"}) ${o}`).join("     "), size: sizeHalfPt - 1 })] }));
@@ -1142,8 +1291,8 @@
               })
             ]
           }));
-        } else if (sec.type === "reading") {
-          children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: sec.passage, size: sizeHalfPt - 1 })] }));
+        } else if (sec.type === "reading" || sec.type === "story") {
+          if (sec.type === "reading") children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: sec.passage, size: sizeHalfPt - 1 })] }));
           children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "A) Choose the correct answer from a, b, c, or d:", bold: true, size: sizeHalfPt })] }));
           (sec.mcq || []).forEach((it, i) => {
             children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.question}`, size: sizeHalfPt })] }));
@@ -1154,20 +1303,37 @@
             children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${(sec.mcq||[]).length + i + 1}- ${it.question}`, size: sizeHalfPt })] }));
             children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
           });
+        } else if (sec.type === "novel") {
+          (sec.items || []).forEach((it, i) => {
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.question}`, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
+          });
+        } else if (sec.type === "translation") {
+          if (sec.to_arabic) {
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "A) Translate into Arabic:", bold: true, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${sec.to_arabic}`, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "________________________________________________________________________________", size: sizeHalfPt - 1 })] }));
+          }
+          if (sec.to_english) {
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "B) Translate into English:", bold: true, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, spacing: { line: lineTwips }, children: [new TextRun({ text: sec.to_english, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "________________________________________________________________________________", size: sizeHalfPt - 1 })] }));
+          }
+        } else if (sec.type === "translation_mcq") {
+          const isArPrompt = sec.direction !== "en_to_ar";
+          (sec.items || []).forEach((it, i) => {
+            children.push(new Paragraph({ alignment: isArPrompt ? AlignmentType.RIGHT : AlignmentType.LEFT, bidirectional: isArPrompt, spacing: { line: lineTwips }, children: [new TextRun({ text: `${i+1}- ${it.prompt}`, bold: true, size: sizeHalfPt })] }));
+            (it.options || []).forEach((o, idx) => {
+              children.push(new Paragraph({ alignment: isArPrompt ? AlignmentType.LEFT : AlignmentType.RIGHT, bidirectional: !isArPrompt, spacing: { line: lineTwips }, children: [new TextRun({ text: `${letters[idx] || "•"}) ${o}`, size: sizeHalfPt - 1 })] }));
+            });
+          });
         } else if (sec.type === "fill_box") {
           children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { line: lineTwips }, children: [new TextRun({ text: `( ${(sec.word_bank||[]).join(" - ")} )`, bold: true, size: sizeHalfPt })] }));
           children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${sec.text}`, size: sizeHalfPt })] }));
-        } else if (sec.type === "punctuate") {
-          (sec.items || []).forEach((it, i) => {
-            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.prompt}`, size: sizeHalfPt })] }));
-            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
-          });
         } else if (sec.type === "writing") {
           children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { line: lineTwips }, children: [new TextRun({ text: sec.topic, bold: true, size: sizeHalfPt })] }));
           const ge = (sec.guiding_elements || []).filter(Boolean);
-          if (ge.length) {
-            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "Guiding elements: " + ge.map(g => `• ${g}`).join("   "), bold: true, size: sizeHalfPt - 1 })] }));
-          }
+          if (ge.length) children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "Guiding elements: " + ge.map(g => `• ${g}`).join("   "), bold: true, size: sizeHalfPt - 1 })] }));
           for (let l = 0; l < (sec.lines || 4); l++) children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "________________________________________________________________________________", size: sizeHalfPt - 1 })] }));
         }
       }
