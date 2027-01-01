@@ -289,6 +289,8 @@
         min-height: auto;
         padding: 2mm 3mm;
         margin: 0;
+        font-size: var(--font-size) !important;
+        line-height: var(--line-height) !important;
       }
       .page.landscape {
         width: 100%;
@@ -348,7 +350,7 @@
       </div>
       <div class="feature-card">
         <h3>4. Auto-Fit PDF &amp; Word Export</h3>
-        <p>Landscape auto-fits to 1 page and Portrait auto-fits to 2 pages, with font size, line spacing, and native .docx export.</p>
+        <p>Control font size and line spacing, toggle Auto-Fit PDF on or off, then print to PDF or download native .docx.</p>
       </div>
     </div>
 
@@ -379,6 +381,7 @@
       </label>
       <label><input id="showListen" type="checkbox" checked /> Listening Text</label>
       <label><input id="showAnswers" type="checkbox" /> Answer Key</label>
+      <label title="Scale down automatically on print only if content overflows the target page count"><input id="autoFitPrint" type="checkbox" checked /> Auto-Fit PDF</label>
       <button class="btn secondary" onclick="shuffleItems()">Shuffle Items</button>
       <button class="btn purple" onclick="shuffleWholeOrder()">Shuffle Whole Order</button>
       <button class="btn secondary" onclick="downloadTemplateJSON()">Template JSON</button>
@@ -398,7 +401,7 @@
   </section>
 
   <script>
-    const STORAGE_KEY = "elsherif_exam_studio_v7";
+    const STORAGE_KEY = "elsherif_exam_studio_v8";
 
     const blankExam = {
       header: {
@@ -417,7 +420,8 @@
         font_size_pt: 8.5,
         line_spacing: 1.2,
         show_listening_text: true,
-        show_answers: false
+        show_answers: false,
+        auto_fit_print: true
       },
       sections: []
     };
@@ -439,7 +443,8 @@
         font_size_pt: 8.5,
         line_spacing: 1.2,
         show_listening_text: true,
-        show_answers: false
+        show_answers: false,
+        auto_fit_print: true
       },
       sections: [
         {
@@ -608,6 +613,7 @@
           if (parsed.header && parsed.header.show_seat_no === undefined) parsed.header.show_seat_no = true;
           if (parsed.header && parsed.header.show_grading_table === undefined) parsed.header.show_grading_table = true;
           if (parsed.settings && parsed.settings.line_spacing === undefined) parsed.settings.line_spacing = 1.2;
+          if (parsed.settings && parsed.settings.auto_fit_print === undefined) parsed.settings.auto_fit_print = true;
           return parsed;
         }
       } catch (e) {}
@@ -644,6 +650,7 @@
       document.getElementById("spacingSlider").value = examData.settings.line_spacing || 1.2;
       document.getElementById("showListen").checked = examData.settings.show_listening_text !== false;
       document.getElementById("showAnswers").checked = Boolean(examData.settings.show_answers);
+      document.getElementById("autoFitPrint").checked = examData.settings.auto_fit_print !== false;
     }
 
     function toggleEditor() {
@@ -673,6 +680,11 @@
 
     function applyAutoFitForPrint() {
       const paperEl = document.getElementById("paper");
+      const useAutoFit = document.getElementById("autoFitPrint").checked;
+      if (!useAutoFit) {
+        paperEl.style.zoom = "1";
+        return;
+      }
       const layout = document.getElementById("layoutSelect").value;
       const isLandscape = layout === "compact-1page";
 
@@ -743,8 +755,9 @@
           }
           if (parsed.header.show_seat_no === undefined) parsed.header.show_seat_no = true;
           if (parsed.header.show_grading_table === undefined) parsed.header.show_grading_table = true;
-          parsed.settings = parsed.settings || { layout: "compact-1page", font_size_pt: 8.5, line_spacing: 1.2, show_listening_text: true, show_answers: false };
+          parsed.settings = parsed.settings || { layout: "compact-1page", font_size_pt: 8.5, line_spacing: 1.2, show_listening_text: true, show_answers: false, auto_fit_print: true };
           if (parsed.settings.line_spacing === undefined) parsed.settings.line_spacing = 1.2;
+          if (parsed.settings.auto_fit_print === undefined) parsed.settings.auto_fit_print = true;
           examData = parsed;
           saveState();
           if (openAppAfter) showApp();
@@ -1106,6 +1119,7 @@
       const lineSpacing = document.getElementById("spacingSlider").value;
       const showListen = document.getElementById("showListen").checked;
       const showAns = document.getElementById("showAnswers").checked;
+      const autoFitPrint = document.getElementById("autoFitPrint").checked;
       const modelVal = document.getElementById("modelInput").value.trim() || "A";
 
       const paperEl = document.getElementById("paper");
@@ -1128,6 +1142,7 @@
       examData.settings.line_spacing = parseFloat(lineSpacing);
       examData.settings.show_listening_text = showListen;
       examData.settings.show_answers = showAns;
+      examData.settings.auto_fit_print = autoFitPrint;
       examData.header.model_label = modelVal;
 
       document.documentElement.style.setProperty("--font-size", fontPt + "pt");
@@ -1451,7 +1466,7 @@
       URL.revokeObjectURL(url);
     }
 
-    ["layoutSelect", "fontSlider", "spacingSlider", "showListen", "showAnswers", "modelInput"].forEach(id =>
+    ["layoutSelect", "fontSlider", "spacingSlider", "showListen", "showAnswers", "autoFitPrint", "modelInput"].forEach(id =>
       document.getElementById(id).addEventListener("input", render)
     );
   </script>
