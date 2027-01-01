@@ -9,6 +9,7 @@
     :root {
       --font-size: 8.5pt;
       --line-height: 1.25;
+      --font-weight: 400;
       --bg-dark: #0b1120;
       --card-dark: #131c31;
       --gold: #f59e0b;
@@ -82,6 +83,7 @@
     .hero-btn.primary { background: var(--gold); color: #0f172a; }
     .hero-btn.secondary { background: #1e293b; color: #f8fafc; border: 1px solid #334155; }
     .hero-btn.outline { background: transparent; color: var(--gold-light); border: 1px solid var(--gold); }
+    .hero-btn.ai { background: linear-gradient(135deg, #2563eb, #7c3aed); color: #fff; }
 
     .feature-grid {
       display: grid;
@@ -136,6 +138,7 @@
     .btn.red { background: #dc2626; }
     .btn.amber { background: #d97706; }
     .btn.purple { background: #7c3aed; }
+    .btn.ai { background: linear-gradient(135deg, #2563eb, #7c3aed); }
     .btn.sm { padding: 4px 8px; font-size: 11px; }
     .btn:hover { opacity: .92; }
 
@@ -187,6 +190,36 @@
     .add-bar { display: flex; gap: 6px; margin-bottom: 12px; }
     .add-bar select { flex: 1; padding: 6px; border-radius: 4px; border: 1px solid #94a3b8; font-size: 12px; }
 
+    /* AI Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(15, 23, 42, 0.72);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #fff; color: #0f172a;
+      border-radius: 12px; width: 100%; max-width: 480px;
+      padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    .modal-card h2 { margin: 0 0 6px; font-size: 18px; }
+    .modal-card p.hint { margin: 0 0 14px; font-size: 12.5px; color: #475569; line-height: 1.45; }
+    .modal-card label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; color: #1e293b; }
+    .modal-card input[type="password"], .modal-card input[type="file"] {
+      width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px;
+      font-size: 13px; margin-bottom: 12px;
+    }
+    .ai-status {
+      font-size: 12px; padding: 8px 10px; border-radius: 6px;
+      background: #f1f5f9; color: #334155; margin-bottom: 12px;
+      display: none;
+    }
+    .ai-status.error { background: #fee2e2; color: #991b1b; display: block; }
+    .ai-status.info { background: #dbeafe; color: #1e40af; display: block; }
+    .ai-status.ok { background: #d1fae5; color: #065f46; display: block; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
     /* A4 Sheet */
     .workspace { flex: 1; padding: 18px; display: flex; justify-content: center; overflow-x: auto; }
     .page {
@@ -194,6 +227,7 @@
       padding: 10mm 11mm; box-shadow: 0 4px 16px rgba(0,0,0,.18);
       font-size: var(--font-size);
       line-height: var(--line-height);
+      font-weight: var(--font-weight);
     }
     .page.landscape {
       width: 297mm;
@@ -296,7 +330,7 @@
 
     @media print {
       body { background: #fff; margin: 0; padding: 0; }
-      #landingView, .toolbar, .editor-panel { display: none !important; }
+      #landingView, .toolbar, .editor-panel, .modal-backdrop { display: none !important; }
       #appView { display: block !important; }
       .workspace { padding: 0; margin: 0; display: block; overflow: visible; }
       .page {
@@ -307,6 +341,7 @@
         margin: 0;
         font-size: var(--font-size) !important;
         line-height: var(--line-height) !important;
+        font-weight: var(--font-weight) !important;
         zoom: 1 !important;
       }
       .page.landscape {
@@ -349,12 +384,13 @@
     <div class="brand-badge">Elsherif Education Tools</div>
     <h1>Elsherif <span>Exam Studio</span></h1>
     <p class="subtitle">
-      Build custom bilingual (Arabic / English) exams from scratch or load a structured JSON file.
+      Build custom bilingual (Arabic / English) exams from scratch, load a structured JSON file, or convert an exam image/PDF with AI (BYOK).
       17 question types, drag-and-drop ordering, dual shuffler, answer keys, and print-ready PDF or editable Word (.docx) export.
     </p>
 
     <div class="hero-actions">
       <button class="hero-btn primary" onclick="startNewExam()">+ Create New Exam</button>
+      <button class="hero-btn ai" onclick="openAIModal(true)">AI Import (Image / PDF)</button>
       <button class="hero-btn secondary" onclick="document.getElementById('landingImportFile').click()">Load JSON File</button>
       <button class="hero-btn outline" onclick="downloadTemplateJSON()">Download JSON Template</button>
       <input id="landingImportFile" type="file" accept=".json" style="display:none" onchange="importJSON(event, true)" />
@@ -362,8 +398,8 @@
 
     <div class="feature-grid">
       <div class="feature-card">
-        <h3>1. JSON-First Workflow</h3>
-        <p>Download the clean JSON template, prepare your questions externally or via AI, and upload it in one click.</p>
+        <h3>1. JSON &amp; AI Import</h3>
+        <p>Upload a JSON file or convert an exam photo/PDF directly using your own Gemini API key stored safely in your browser.</p>
       </div>
       <div class="feature-card">
         <h3>2. 17 Question Types</h3>
@@ -375,7 +411,7 @@
       </div>
       <div class="feature-card">
         <h3>4. Full-Page PDF &amp; Word Export</h3>
-        <p>Balanced two-column Landscape with Auto A4/B4/A3 sizing and clean Portrait Booklet layouts with live Font Size and Line Spacing.</p>
+        <p>Balanced two-column Landscape with Auto A4/B4/A3 sizing, plus Font Size, Font Weight, and Line Spacing controls.</p>
       </div>
     </div>
 
@@ -387,6 +423,7 @@
     <div class="toolbar">
       <button class="btn secondary" onclick="showLanding()">← Home</button>
       <button class="btn amber" onclick="toggleEditor()">Edit / Build</button>
+      <button class="btn ai" onclick="openAIModal(false)">AI Import</button>
       <label>Model:
         <input id="modelInput" type="text" value="A" style="width:52px" />
       </label>
@@ -408,6 +445,14 @@
       <label>Font:
         <input id="fontSlider" type="range" min="7.5" max="13" step="0.25" value="8.5" />
         <span id="fontVal">8.5pt</span>
+      </label>
+      <label>Weight:
+        <select id="weightSelect">
+          <option value="400">Normal</option>
+          <option value="500">Medium</option>
+          <option value="600">Semi-Bold</option>
+          <option value="700">Bold</option>
+        </select>
       </label>
       <label>Spacing:
         <input id="spacingSlider" type="range" min="1.0" max="2.2" step="0.05" value="1.2" />
@@ -433,8 +478,32 @@
     </div>
   </section>
 
+  <!-- ================= AI IMPORT MODAL (BYOK) ================= -->
+  <div id="aiModal" class="modal-backdrop" onclick="if(event.target===this) closeAIModal()">
+    <div class="modal-card">
+      <h2>AI Import from Image or PDF</h2>
+      <p class="hint">
+        Your Gemini API key is saved <strong>only in this browser's localStorage</strong> and is never stored in GitHub.
+        Upload an exam photo or PDF to convert it to JSON and load it automatically.
+      </p>
+      <label for="aiApiKey">Gemini API Key (BYOK)</label>
+      <input id="aiApiKey" type="password" placeholder="AIza..." />
+
+      <label for="aiFileInput">Exam Image or PDF</label>
+      <input id="aiFileInput" type="file" accept="image/*,.pdf" />
+
+      <div id="aiStatus" class="ai-status"></div>
+
+      <div class="modal-actions">
+        <button class="btn secondary" onclick="closeAIModal()">Cancel</button>
+        <button class="btn ai" id="aiConvertBtn" onclick="runAIImport()">Convert &amp; Load</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const STORAGE_KEY = "elsherif_exam_studio_v12";
+    const STORAGE_KEY = "elsherif_exam_studio_v13";
+    const API_KEY_STORAGE = "elsherif_gemini_api_key";
 
     const blankExam = {
       header: {
@@ -452,6 +521,7 @@
         layout: "compact-1page",
         paper_size: "auto",
         font_size_pt: 8.5,
+        font_weight: 400,
         line_spacing: 1.2,
         show_listening_text: true,
         show_answers: false
@@ -475,6 +545,7 @@
         layout: "compact-1page",
         paper_size: "auto",
         font_size_pt: 8.5,
+        font_weight: 400,
         line_spacing: 1.2,
         show_listening_text: true,
         show_answers: false
@@ -643,20 +714,40 @@
 
     let examData = loadSaved();
     let dragState = null;
+    let aiOpenFromLanding = false;
 
     function loadSaved() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed.header && parsed.header.show_seat_no === undefined) parsed.header.show_seat_no = true;
-          if (parsed.header && parsed.header.show_grading_table === undefined) parsed.header.show_grading_table = true;
-          if (parsed.settings && parsed.settings.line_spacing === undefined) parsed.settings.line_spacing = 1.2;
-          if (parsed.settings && parsed.settings.paper_size === undefined) parsed.settings.paper_size = "auto";
+          normalizeExam(parsed);
           return parsed;
         }
       } catch (e) {}
       return JSON.parse(JSON.stringify(blankExam));
+    }
+
+    function normalizeExam(parsed) {
+      parsed.header = parsed.header || {};
+      if (parsed.header.show_seat_no === undefined) parsed.header.show_seat_no = true;
+      if (parsed.header.show_secret_no === undefined) parsed.header.show_secret_no = true;
+      if (parsed.header.show_grading_table === undefined) parsed.header.show_grading_table = true;
+      parsed.settings = parsed.settings || {};
+      if (!parsed.settings.layout) parsed.settings.layout = "compact-1page";
+      if (!parsed.settings.paper_size) parsed.settings.paper_size = "auto";
+      if (parsed.settings.font_size_pt === undefined) parsed.settings.font_size_pt = 8.5;
+      if (parsed.settings.font_weight === undefined) parsed.settings.font_weight = 400;
+      if (parsed.settings.line_spacing === undefined) parsed.settings.line_spacing = 1.2;
+      if (parsed.settings.show_listening_text === undefined) parsed.settings.show_listening_text = true;
+      if (parsed.settings.show_answers === undefined) parsed.settings.show_answers = false;
+      (parsed.sections || []).forEach((s, i) => {
+        if (!s.id) s.id = i + 1;
+        if (s.type === "reading" || s.type === "story" || s.type === "translation") {
+          if (s.show_a === undefined) s.show_a = true;
+          if (s.show_b === undefined) s.show_b = true;
+        }
+      });
     }
 
     function saveState() {
@@ -687,6 +778,7 @@
       document.getElementById("layoutSelect").value = examData.settings.layout || "compact-1page";
       document.getElementById("paperSizeSelect").value = examData.settings.paper_size || "auto";
       document.getElementById("fontSlider").value = examData.settings.font_size_pt || 8.5;
+      document.getElementById("weightSelect").value = String(examData.settings.font_weight || 400);
       document.getElementById("spacingSlider").value = examData.settings.line_spacing || 1.2;
       document.getElementById("showListen").checked = examData.settings.show_listening_text !== false;
       document.getElementById("showAnswers").checked = Boolean(examData.settings.show_answers);
@@ -704,6 +796,153 @@
       return String(str ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
+    /* ================= AI IMPORT (BYOK GEMINI) ================= */
+    function openAIModal(fromLanding) {
+      aiOpenFromLanding = Boolean(fromLanding);
+      const savedKey = localStorage.getItem(API_KEY_STORAGE) || "";
+      document.getElementById("aiApiKey").value = savedKey;
+      document.getElementById("aiFileInput").value = "";
+      const st = document.getElementById("aiStatus");
+      st.className = "ai-status";
+      st.textContent = "";
+      document.getElementById("aiModal").classList.add("open");
+    }
+
+    function closeAIModal() {
+      document.getElementById("aiModal").classList.remove("open");
+    }
+
+    function setAIStatus(type, msg) {
+      const st = document.getElementById("aiStatus");
+      st.className = "ai-status " + type;
+      st.textContent = msg;
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = reader.result || "";
+          const base64 = String(dataUrl).split(",")[1] || "";
+          resolve(base64);
+        };
+        reader.onerror = () => reject(new Error("Failed to read file."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function runAIImport() {
+      const apiKey = document.getElementById("aiApiKey").value.trim();
+      const file = document.getElementById("aiFileInput").files[0];
+      const btn = document.getElementById("aiConvertBtn");
+
+      if (!apiKey) {
+        setAIStatus("error", "Please enter your Gemini API key.");
+        return;
+      }
+      if (!file) {
+        setAIStatus("error", "Please choose an exam image or PDF file.");
+        return;
+      }
+
+      localStorage.setItem(API_KEY_STORAGE, apiKey);
+      btn.disabled = true;
+      setAIStatus("info", "Reading file and extracting exam structure with Gemini...");
+
+      try {
+        const base64Data = await fileToBase64(file);
+        const mimeType = file.type || (file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg");
+
+        const prompt = `Extract the complete exam from this image/PDF and return ONLY valid JSON matching this exact structure (no markdown fences):
+{
+  "header": {
+    "governorate": "...",
+    "directorate": "...",
+    "subject": "...",
+    "exam_title": "...",
+    "model_label": "A",
+    "time_allowed": "...",
+    "show_seat_no": true,
+    "show_secret_no": true,
+    "show_grading_table": true
+  },
+  "settings": {
+    "layout": "compact-1page",
+    "paper_size": "auto",
+    "font_size_pt": 8.5,
+    "font_weight": 400,
+    "line_spacing": 1.2,
+    "show_listening_text": true,
+    "show_answers": false
+  },
+  "sections": [ ... ]
+}
+Use only these section "type" values and their fields:
+- "mcq": { id, type, marks, title, items: [{ question, options: [4 strings], answer: "" }] }
+- "mcq_two": { id, type, marks, title, items: [{ question, options: [5 strings], answer: "" }] }
+- "correct_form": { id, type, marks, title, items: [{ prompt, answer: "" }] }
+- "rewrite": { id, type, marks, title, items: [{ prompt, cue, answer: "" }] }
+- "reorder": { id, type, marks, title, items: [{ words: [], answer: "" }] }
+- "listening_tf": { id, type, marks, title, passage, items: [{ statement, answer: "" }] }
+- "listening_complete": { id, type, marks, title, passage, items: [{ prompt, answer: "" }] }
+- "dialogue": { id, type, marks, title, context, turns: [{ speaker, text, is_blank, answer: "" }] }
+- "read_match": { id, type, marks, title, column_a: [], column_b: [], answer: "" }
+- "reading": { id, type, marks, title, passage, show_a, show_b, mcq: [{ question, options: [4 strings], answer: "" }], open: [{ question, answer: "" }] }
+- "fill_box": { id, type, marks, title, word_bank: [], text, answer: "" }
+- "novel": { id, type, marks, title, novel_title, items: [{ question, answer: "" }] }
+- "story": { id, type, marks, title, story_title, show_a, show_b, mcq: [{ question, options: [4 strings], answer: "" }], open: [{ question, answer: "" }] }
+- "translation": { id, type, marks, title, show_a, show_b, to_arabic, to_arabic_answer: "", to_english, to_english_answer: "" }
+- "translation_mcq": { id, type, marks, title, direction: "ar_to_en" | "en_to_ar", items: [{ prompt, options: [4 strings], answer: "" }] }
+- "punctuate": { id, type, marks, title, items: [{ prompt, answer: "" }] }
+- "writing": { id, type, marks, title, topic, guiding_elements: [], lines: 4, answer: "" }
+Preserve all Arabic and English text accurately. Set show_a/show_b to false if that part is absent.`;
+
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: mimeType, data: base64Data } }
+              ]
+            }],
+            generationConfig: {
+              responseMimeType: "application/json"
+            }
+          })
+        });
+
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error((data.error && data.error.message) || `API error (${resp.status})`);
+        }
+
+        const rawText = (((data.candidates || [])[0] || {}).content || {}).parts?.map(p => p.text || "").join("") || "";
+        const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+        const parsed = JSON.parse(cleaned);
+
+        if (!parsed || !Array.isArray(parsed.sections)) {
+          throw new Error("AI response did not contain a valid exam 'sections' array.");
+        }
+
+        normalizeExam(parsed);
+        examData = parsed;
+        saveState();
+        setAIStatus("ok", "Exam imported successfully! Loading...");
+        setTimeout(() => {
+          closeAIModal();
+          if (aiOpenFromLanding) showApp();
+          else { syncToolbar(); renderEditor(); render(); }
+        }, 400);
+      } catch (err) {
+        setAIStatus("error", err.message || "Could not convert the file.");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    /* ================= EXPORT HELPERS ================= */
     function getExportFilename(ext) {
       const h = examData.header || {};
       const modelVal = (h.model_label || "A").trim();
@@ -805,11 +1044,7 @@
             alert("Invalid exam JSON format. Download the JSON Template to see the required structure.");
             return;
           }
-          if (parsed.header.show_seat_no === undefined) parsed.header.show_seat_no = true;
-          if (parsed.header.show_grading_table === undefined) parsed.header.show_grading_table = true;
-          parsed.settings = parsed.settings || { layout: "compact-1page", paper_size: "auto", font_size_pt: 8.5, line_spacing: 1.2, show_listening_text: true, show_answers: false };
-          if (parsed.settings.line_spacing === undefined) parsed.settings.line_spacing = 1.2;
-          if (parsed.settings.paper_size === undefined) parsed.settings.paper_size = "auto";
+          normalizeExam(parsed);
           examData = parsed;
           saveState();
           if (openAppAfter) showApp();
@@ -1177,6 +1412,7 @@
       const layout = document.getElementById("layoutSelect").value;
       const paperSize = document.getElementById("paperSizeSelect").value;
       const fontPt = document.getElementById("fontSlider").value;
+      const fontWeight = document.getElementById("weightSelect").value;
       const lineSpacing = document.getElementById("spacingSlider").value;
       const showListen = document.getElementById("showListen").checked;
       const showAns = document.getElementById("showAnswers").checked;
@@ -1192,12 +1428,14 @@
       examData.settings.layout = layout;
       examData.settings.paper_size = paperSize;
       examData.settings.font_size_pt = parseFloat(fontPt);
+      examData.settings.font_weight = parseInt(fontWeight, 10);
       examData.settings.line_spacing = parseFloat(lineSpacing);
       examData.settings.show_listening_text = showListen;
       examData.settings.show_answers = showAns;
       examData.header.model_label = modelVal;
 
       document.documentElement.style.setProperty("--font-size", fontPt + "pt");
+      document.documentElement.style.setProperty("--font-weight", fontWeight);
       document.documentElement.style.setProperty("--line-height", lineSpacing);
       document.getElementById("fontVal").textContent = fontPt + "pt";
       document.getElementById("spacingVal").textContent = parseFloat(lineSpacing).toFixed(2);
@@ -1223,7 +1461,7 @@
       `;
 
       if (!examData.sections.length) {
-        html += `<div class="empty-state"><strong>No questions yet.</strong><br>Use the <strong>+ Add Question</strong> builder on the left or click <strong>Load JSON</strong> to import an exam.</div>`;
+        html += `<div class="empty-state"><strong>No questions yet.</strong><br>Use the <strong>+ Add Question</strong> builder on the left, click <strong>AI Import</strong>, or click <strong>Load JSON</strong>.</div>`;
         paperEl.innerHTML = html;
         updateDynamicPageStyle();
         return;
@@ -1365,6 +1603,7 @@
       const modelVal = h.model_label || "A";
       const sizeHalfPt = Math.round(examData.settings.font_size_pt * 2);
       const lineTwips = Math.round((examData.settings.line_spacing || 1.2) * 240);
+      const isBoldBody = (Number(examData.settings.font_weight) || 400) >= 600;
       const isLandscape = examData.settings.layout === "compact-1page";
       const titleText = h.exam_title.includes("نموذج") ? h.exam_title.replace(/نموذج\s+\S+/, "نموذج " + modelVal) : h.exam_title;
       const children = [];
@@ -1401,32 +1640,32 @@
 
         if (sec.type === "correct_form" || sec.type === "punctuate") {
           (sec.items || []).forEach((it, i) => {
-            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.prompt}`, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.prompt}`, bold: isBoldBody, size: sizeHalfPt })] }));
             if (sec.type === "punctuate") children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
           });
         } else if (sec.type === "rewrite") {
           (sec.items || []).forEach((it, i) => {
-            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.prompt}   (${it.cue || ""})`, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.prompt}   (${it.cue || ""})`, bold: isBoldBody, size: sizeHalfPt })] }));
             children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
           });
         } else if (sec.type === "reorder") {
           (sec.items || []).forEach((it, i) => {
-            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${(it.words||[]).join(" - ")}`, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${(it.words||[]).join(" - ")}`, bold: isBoldBody, size: sizeHalfPt })] }));
             children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
           });
         } else if (sec.type === "listening_tf" || sec.type === "listening_complete") {
-          if (examData.settings.show_listening_text && sec.passage) children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `Listening Text: ${sec.passage}`, italics: true, size: sizeHalfPt - 1 })] }));
+          if (examData.settings.show_listening_text && sec.passage) children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `Listening Text: ${sec.passage}`, italics: true, bold: isBoldBody, size: sizeHalfPt - 1 })] }));
           (sec.items || []).forEach((it, i) => {
             const text = sec.type === "listening_tf" ? `   ${i+1}- ${it.statement}   ( ........ )` : `   ${i+1}. ${it.prompt}`;
-            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text, bold: isBoldBody, size: sizeHalfPt })] }));
           });
         } else if (sec.type === "dialogue") {
           if (sec.context) children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { line: lineTwips }, children: [new TextRun({ text: sec.context, bold: true, italics: true, size: sizeHalfPt })] }));
-          (sec.turns || []).forEach(t => children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${t.speaker}: `, bold: true, size: sizeHalfPt }), new TextRun({ text: t.text, size: sizeHalfPt })] })));
+          (sec.turns || []).forEach(t => children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${t.speaker}: `, bold: true, size: sizeHalfPt }), new TextRun({ text: t.text, bold: isBoldBody, size: sizeHalfPt })] })));
         } else if (sec.type === "mcq" || sec.type === "mcq_two") {
           (sec.items || []).forEach((it, i) => {
-            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.question}`, size: sizeHalfPt })] }));
-            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      " + (it.options||[]).map((o, idx) => `${letters[idx] || "•"}) ${o}`).join("     "), size: sizeHalfPt - 1 })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.question}`, bold: isBoldBody, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      " + (it.options||[]).map((o, idx) => `${letters[idx] || "•"}) ${o}`).join("     "), bold: isBoldBody, size: sizeHalfPt - 1 })] }));
           });
         } else if (sec.type === "read_match") {
           children.push(new Table({
@@ -1440,45 +1679,45 @@
               }),
               new TableRow({
                 children: [
-                  new TableCell({ children: (sec.column_a || []).map((x, i) => new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `${i+1}. ${x}`, size: sizeHalfPt })] })) }),
-                  new TableCell({ children: (sec.column_b || []).map((x, i) => new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `${letters[i] || "•"}. ${x}`, size: sizeHalfPt })] })) })
+                  new TableCell({ children: (sec.column_a || []).map((x, i) => new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `${i+1}. ${x}`, bold: isBoldBody, size: sizeHalfPt })] })) }),
+                  new TableCell({ children: (sec.column_b || []).map((x, i) => new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `${letters[i] || "•"}. ${x}`, bold: isBoldBody, size: sizeHalfPt })] })) })
                 ]
               })
             ]
           }));
         } else if (sec.type === "reading" || sec.type === "story") {
-          if (sec.type === "reading") children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: sec.passage, size: sizeHalfPt - 1 })] }));
+          if (sec.type === "reading") children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: sec.passage, bold: isBoldBody, size: sizeHalfPt - 1 })] }));
           const hasA = sec.show_a !== false && Array.isArray(sec.mcq) && sec.mcq.length > 0;
           const hasB = sec.show_b !== false && Array.isArray(sec.open) && sec.open.length > 0;
           if (hasA) {
             children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "A) Choose the correct answer from a, b, c, or d:", bold: true, size: sizeHalfPt })] }));
             sec.mcq.forEach((it, i) => {
-              children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.question}`, size: sizeHalfPt })] }));
-              children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      " + (it.options||[]).map((o, idx) => `${letters[idx] || "•"}) ${o}`).join("     "), size: sizeHalfPt - 1 })] }));
+              children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.question}`, bold: isBoldBody, size: sizeHalfPt })] }));
+              children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      " + (it.options||[]).map((o, idx) => `${letters[idx] || "•"}) ${o}`).join("     "), bold: isBoldBody, size: sizeHalfPt - 1 })] }));
             });
           }
           if (hasB) {
             children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "B) Answer the following questions:", bold: true, size: sizeHalfPt })] }));
             const startNum = hasA ? sec.mcq.length : 0;
             sec.open.forEach((it, i) => {
-              children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${startNum + i + 1}- ${it.question}`, size: sizeHalfPt })] }));
+              children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${startNum + i + 1}- ${it.question}`, bold: isBoldBody, size: sizeHalfPt })] }));
               children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
             });
           }
         } else if (sec.type === "novel") {
           (sec.items || []).forEach((it, i) => {
-            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.question}`, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${i+1}- ${it.question}`, bold: isBoldBody, size: sizeHalfPt })] }));
             children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "      ....................................................................................", size: sizeHalfPt })] }));
           });
         } else if (sec.type === "translation") {
           if (sec.show_a !== false && sec.to_arabic && String(sec.to_arabic).trim()) {
             children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "A) Translate into Arabic:", bold: true, size: sizeHalfPt })] }));
-            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${sec.to_arabic}`, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${sec.to_arabic}`, bold: isBoldBody, size: sizeHalfPt })] }));
             children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "________________________________________________________________________________", size: sizeHalfPt - 1 })] }));
           }
           if (sec.show_b !== false && sec.to_english && String(sec.to_english).trim()) {
             children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "B) Translate into English:", bold: true, size: sizeHalfPt })] }));
-            children.push(new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, spacing: { line: lineTwips }, children: [new TextRun({ text: sec.to_english, size: sizeHalfPt })] }));
+            children.push(new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, spacing: { line: lineTwips }, children: [new TextRun({ text: sec.to_english, bold: isBoldBody, size: sizeHalfPt })] }));
             children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: "________________________________________________________________________________", size: sizeHalfPt - 1 })] }));
           }
         } else if (sec.type === "translation_mcq") {
@@ -1486,12 +1725,12 @@
           (sec.items || []).forEach((it, i) => {
             children.push(new Paragraph({ alignment: isArPrompt ? AlignmentType.RIGHT : AlignmentType.LEFT, bidirectional: isArPrompt, spacing: { line: lineTwips }, children: [new TextRun({ text: `${i+1}- ${it.prompt}`, bold: true, size: sizeHalfPt })] }));
             (it.options || []).forEach((o, idx) => {
-              children.push(new Paragraph({ alignment: isArPrompt ? AlignmentType.LEFT : AlignmentType.RIGHT, bidirectional: !isArPrompt, spacing: { line: lineTwips }, children: [new TextRun({ text: `${letters[idx] || "•"}) ${o}`, size: sizeHalfPt - 1 })] }));
+              children.push(new Paragraph({ alignment: isArPrompt ? AlignmentType.LEFT : AlignmentType.RIGHT, bidirectional: !isArPrompt, spacing: { line: lineTwips }, children: [new TextRun({ text: `${letters[idx] || "•"}) ${o}`, bold: isBoldBody, size: sizeHalfPt - 1 })] }));
             });
           });
         } else if (sec.type === "fill_box") {
           children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { line: lineTwips }, children: [new TextRun({ text: `( ${(sec.word_bank||[]).join(" - ")} )`, bold: true, size: sizeHalfPt })] }));
-          children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${sec.text}`, size: sizeHalfPt })] }));
+          children.push(new Paragraph({ spacing: { line: lineTwips }, children: [new TextRun({ text: `   ${sec.text}`, bold: isBoldBody, size: sizeHalfPt })] }));
         } else if (sec.type === "writing") {
           children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { line: lineTwips }, children: [new TextRun({ text: sec.topic, bold: true, size: sizeHalfPt })] }));
           const ge = (sec.guiding_elements || []).filter(Boolean);
@@ -1534,7 +1773,7 @@
       URL.revokeObjectURL(url);
     }
 
-    ["layoutSelect", "paperSizeSelect", "fontSlider", "spacingSlider", "showListen", "showAnswers", "modelInput"].forEach(id =>
+    ["layoutSelect", "paperSizeSelect", "fontSlider", "weightSelect", "spacingSlider", "showListen", "showAnswers", "modelInput"].forEach(id =>
       document.getElementById(id).addEventListener("input", render)
     );
   </script>
