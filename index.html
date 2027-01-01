@@ -375,7 +375,7 @@
       </div>
       <div class="feature-card">
         <h3>4. Full-Page PDF &amp; Word Export</h3>
-        <p>Balanced two-column A4 Landscape and clean Portrait Booklet layouts with live Font Size and Line Spacing controls.</p>
+        <p>Balanced two-column Landscape with Auto A4/B4/A3 sizing and clean Portrait Booklet layouts with live Font Size and Line Spacing.</p>
       </div>
     </div>
 
@@ -394,6 +394,15 @@
         <select id="layoutSelect">
           <option value="compact-1page">1-Page Landscape (2 Cols)</option>
           <option value="spacious-2page">2-Page Portrait (1 Col)</option>
+        </select>
+      </label>
+      <label>Paper:
+        <select id="paperSizeSelect">
+          <option value="auto">Auto (Fit 1 Page)</option>
+          <option value="A4">A4</option>
+          <option value="A3">A3 (Large)</option>
+          <option value="B4">B4</option>
+          <option value="legal">Legal</option>
         </select>
       </label>
       <label>Font:
@@ -425,7 +434,7 @@
   </section>
 
   <script>
-    const STORAGE_KEY = "elsherif_exam_studio_v10";
+    const STORAGE_KEY = "elsherif_exam_studio_v11";
 
     const blankExam = {
       header: {
@@ -441,6 +450,7 @@
       },
       settings: {
         layout: "compact-1page",
+        paper_size: "auto",
         font_size_pt: 8.5,
         line_spacing: 1.2,
         show_listening_text: true,
@@ -463,6 +473,7 @@
       },
       settings: {
         layout: "compact-1page",
+        paper_size: "auto",
         font_size_pt: 8.5,
         line_spacing: 1.2,
         show_listening_text: true,
@@ -635,6 +646,7 @@
           if (parsed.header && parsed.header.show_seat_no === undefined) parsed.header.show_seat_no = true;
           if (parsed.header && parsed.header.show_grading_table === undefined) parsed.header.show_grading_table = true;
           if (parsed.settings && parsed.settings.line_spacing === undefined) parsed.settings.line_spacing = 1.2;
+          if (parsed.settings && parsed.settings.paper_size === undefined) parsed.settings.paper_size = "auto";
           return parsed;
         }
       } catch (e) {}
@@ -667,6 +679,7 @@
     function syncToolbar() {
       document.getElementById("modelInput").value = examData.header.model_label || "A";
       document.getElementById("layoutSelect").value = examData.settings.layout || "compact-1page";
+      document.getElementById("paperSizeSelect").value = examData.settings.paper_size || "auto";
       document.getElementById("fontSlider").value = examData.settings.font_size_pt || 8.5;
       document.getElementById("spacingSlider").value = examData.settings.line_spacing || 1.2;
       document.getElementById("showListen").checked = examData.settings.show_listening_text !== false;
@@ -700,15 +713,50 @@
 
     function updateDynamicPageStyle() {
       const layout = document.getElementById("layoutSelect").value;
+      const paperChoice = (document.getElementById("paperSizeSelect") || {}).value || "auto";
+      const paperEl = document.getElementById("paper");
       let pageStyle = document.getElementById("dynamicPageStyle");
       if (!pageStyle) {
         pageStyle = document.createElement("style");
         pageStyle.id = "dynamicPageStyle";
         document.head.appendChild(pageStyle);
       }
-      pageStyle.textContent = layout === "compact-1page"
-        ? "@page { size: A4 landscape; margin: 4mm; }"
-        : "@page { size: A4 portrait; margin: 8mm; }";
+
+      if (layout !== "compact-1page") {
+        paperEl.style.width = "210mm";
+        paperEl.style.minHeight = "297mm";
+        pageStyle.textContent = "@page { size: A4 portrait; margin: 8mm; }";
+        return;
+      }
+
+      // Landscape dimensions in mm (width x height)
+      const sizes = {
+        A4: { w: 297, h: 210 },
+        B4: { w: 353, h: 250 },
+        A3: { w: 420, h: 297 },
+        legal: { w: 355.6, h: 215.9 }
+      };
+
+      let chosen = paperChoice;
+      if (chosen === "auto") {
+        const pxPerMm = 3.7795;
+        paperEl.style.width = `${sizes.A4.w}mm`;
+        if (paperEl.scrollHeight <= (sizes.A4.h - 10) * pxPerMm) {
+          chosen = "A4";
+        } else {
+          paperEl.style.width = `${sizes.B4.w}mm`;
+          if (paperEl.scrollHeight <= (sizes.B4.h - 10) * pxPerMm) {
+            chosen = "B4";
+          } else {
+            chosen = "A3";
+          }
+        }
+      }
+
+      const dim = sizes[chosen] || sizes.A4;
+      paperEl.style.width = `${dim.w}mm`;
+      paperEl.style.minHeight = `${dim.h - 10}mm`;
+      pageStyle.textContent = `@page { size: ${dim.w}mm ${dim.h}mm; margin: 4mm; }`;
     }
 
     function printPDF() {
@@ -754,8 +802,9 @@
           }
           if (parsed.header.show_seat_no === undefined) parsed.header.show_seat_no = true;
           if (parsed.header.show_grading_table === undefined) parsed.header.show_grading_table = true;
-          parsed.settings = parsed.settings || { layout: "compact-1page", font_size_pt: 8.5, line_spacing: 1.2, show_listening_text: true, show_answers: false };
+          parsed.settings = parsed.settings || { layout: "compact-1page", paper_size: "auto", font_size_pt: 8.5, line_spacing: 1.2, show_listening_text: true, show_answers: false };
           if (parsed.settings.line_spacing === undefined) parsed.settings.line_spacing = 1.2;
+          if (parsed.settings.paper_size === undefined) parsed.settings.paper_size = "auto";
           examData = parsed;
           saveState();
           if (openAppAfter) showApp();
@@ -1113,6 +1162,7 @@
 
     function render() {
       const layout = document.getElementById("layoutSelect").value;
+      const paperSize = document.getElementById("paperSizeSelect").value;
       const fontPt = document.getElementById("fontSlider").value;
       const lineSpacing = document.getElementById("spacingSlider").value;
       const showListen = document.getElementById("showListen").checked;
@@ -1127,6 +1177,7 @@
       }
 
       examData.settings.layout = layout;
+      examData.settings.paper_size = paperSize;
       examData.settings.font_size_pt = parseFloat(fontPt);
       examData.settings.line_spacing = parseFloat(lineSpacing);
       examData.settings.show_listening_text = showListen;
@@ -1456,7 +1507,7 @@
       URL.revokeObjectURL(url);
     }
 
-    ["layoutSelect", "fontSlider", "spacingSlider", "showListen", "showAnswers", "modelInput"].forEach(id =>
+    ["layoutSelect", "paperSizeSelect", "fontSlider", "spacingSlider", "showListen", "showAnswers", "modelInput"].forEach(id =>
       document.getElementById(id).addEventListener("input", render)
     );
   </script>
