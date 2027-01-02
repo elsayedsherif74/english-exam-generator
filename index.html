@@ -169,12 +169,14 @@
       padding-top: 12px;
       border-top: 1px solid #1e293b;
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px 20px;
-      font-size: 12px;
-      color: #94a3b8;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12.2px;
+      color: #cbd5e1;
+      line-height: 1.5;
     }
     .guide-tips strong { color: var(--gold-light); }
+    .guide-tips a { color: var(--gold-light); text-decoration: underline; }
 
     .landing-footer {
       margin-top: 30px;
@@ -499,7 +501,7 @@
       </div>
       <div class="feature-card">
         <h3>4. Full-Page PDF &amp; Word Export</h3>
-        <p>Balanced two-column Landscape with Auto A4/B4/A3 sizing, plus Font Size, Font Weight, and Line Spacing controls.</p>
+        <p>Balanced two-column Landscape with automatic A4/B4/A3 sizing, plus Font Size, Font Weight, and Line Spacing controls.</p>
       </div>
     </div>
 
@@ -524,12 +526,12 @@
         <div class="guide-step">
           <div class="step-num">4</div>
           <h4>Export PDF / Word</h4>
-          <p>Choose <strong>1-Page Landscape</strong> (with <strong>Auto</strong> A4/B4/A3 sizing) or <strong>2-Page Portrait</strong>, then click <strong>Export PDF</strong>, <strong>Export Word (.docx)</strong>, or <strong>Save JSON</strong>.</p>
+          <p>Choose <strong>1-Page Landscape</strong> (auto-fits A4, B4, or A3) or <strong>2-Page Portrait</strong>, then click <strong>Export PDF</strong>, <strong>Export Word (.docx)</strong>, or <strong>Save JSON</strong>.</p>
         </div>
       </div>
       <div class="guide-tips">
-        <span><strong>Tip (PDF Print):</strong> Set Paper Size to A4, Margins to Minimum/None, and Scale to 100%.</span>
-        <span><strong>Tip (AI Key):</strong> Your Gemini API key is saved only in your browser's localStorage and never uploaded to GitHub.</span>
+        <span><strong>How to get a Gemini API Key (Free):</strong> Visit <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener">aistudio.google.com/api-keys</a>, sign in with your Google account, and click <strong>Create API key</strong>. On a shared or school computer, use a <strong>Private / Incognito tab</strong> so your key is not left saved after you close the browser.</span>
+        <span><strong>Tip (PDF Print):</strong> Set Margins to Minimum/None and Scale to 100%. Landscape automatically selects the best paper size (A4 → B4 → A3) to keep the exam on 1 page.</span>
         <span><strong>Tip (JSON Template):</strong> Download the template and paste it into any AI tool to generate ready-to-load exams with answer keys.</span>
       </div>
     </div>
@@ -548,17 +550,8 @@
       </label>
       <label>Layout:
         <select id="layoutSelect">
-          <option value="compact-1page">1-Page Landscape (2 Cols)</option>
+          <option value="compact-1page">1-Page Landscape (Auto Fit)</option>
           <option value="spacious-2page">2-Page Portrait (1 Col)</option>
-        </select>
-      </label>
-      <label>Paper:
-        <select id="paperSizeSelect">
-          <option value="auto">Auto (Fit 1 Page)</option>
-          <option value="A4">A4</option>
-          <option value="A3">A3 (Large)</option>
-          <option value="B4">B4</option>
-          <option value="legal">Legal</option>
         </select>
       </label>
       <label>Font:
@@ -604,7 +597,7 @@
       <h2>AI Import from Image or PDF</h2>
       <p class="hint">
         Your Gemini API key is saved <strong>only in this browser's localStorage</strong> and is never stored in GitHub.
-        Upload an exam photo or PDF to extract questions <strong>and generate the ready Answer Key</strong> automatically.
+        On shared computers, use a <strong>Private / Incognito tab</strong>.
       </p>
       <label for="aiApiKey">Gemini API Key (BYOK)</label>
       <input id="aiApiKey" type="password" placeholder="AIza..." />
@@ -622,7 +615,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "elsherif_exam_studio_v15";
+    const STORAGE_KEY = "elsherif_exam_studio_v16";
     const API_KEY_STORAGE = "elsherif_gemini_api_key";
 
     const blankExam = {
@@ -639,7 +632,6 @@
       },
       settings: {
         layout: "compact-1page",
-        paper_size: "auto",
         font_size_pt: 8.5,
         font_weight: 400,
         line_spacing: 1.2,
@@ -664,7 +656,6 @@
       },
       settings: {
         layout: "compact-1page",
-        paper_size: "auto",
         font_size_pt: 8.5,
         font_weight: 400,
         line_spacing: 1.2,
@@ -761,13 +752,13 @@
     }
 
     function normalizeExam(parsed) {
+      const stripNum = (txt) => String(txt ?? "").replace(/^\s*(sec[_\-\s]*)?\d+[\.\-\)\:]\s*/i, "").trim();
       parsed.header = parsed.header || {};
       if (parsed.header.show_seat_no === undefined) parsed.header.show_seat_no = true;
       if (parsed.header.show_secret_no === undefined) parsed.header.show_secret_no = true;
       if (parsed.header.show_grading_table === undefined) parsed.header.show_grading_table = true;
       parsed.settings = parsed.settings || {};
       if (!parsed.settings.layout) parsed.settings.layout = "compact-1page";
-      if (!parsed.settings.paper_size) parsed.settings.paper_size = "auto";
       if (parsed.settings.font_size_pt === undefined) parsed.settings.font_size_pt = 8.5;
       if (parsed.settings.font_weight === undefined) parsed.settings.font_weight = 400;
       if (parsed.settings.line_spacing === undefined) parsed.settings.line_spacing = 1.2;
@@ -775,8 +766,18 @@
       if (parsed.settings.show_listening_text === undefined) parsed.settings.show_listening_text = true;
       if (parsed.settings.show_answers === undefined) parsed.settings.show_answers = false;
       (parsed.sections || []).forEach((s, i) => {
-        if (!s.id) s.id = i + 1;
+        s.id = i + 1;
         if (s.category === undefined) s.category = "";
+        if (s.title) s.title = stripNum(s.title);
+        if (Array.isArray(s.items)) {
+          s.items.forEach(it => {
+            if (it.question) it.question = stripNum(it.question);
+            if (it.prompt) it.prompt = stripNum(it.prompt);
+            if (it.statement) it.statement = stripNum(it.statement);
+          });
+        }
+        if (Array.isArray(s.mcq)) s.mcq.forEach(it => { if (it.question) it.question = stripNum(it.question); });
+        if (Array.isArray(s.open)) s.open.forEach(it => { if (it.question) it.question = stripNum(it.question); });
         if (s.type === "reading" || s.type === "story" || s.type === "translation") {
           if (s.show_a === undefined) s.show_a = true;
           if (s.show_b === undefined) s.show_b = true;
@@ -810,7 +811,6 @@
     function syncToolbar() {
       document.getElementById("modelInput").value = examData.header.model_label || "A";
       document.getElementById("layoutSelect").value = examData.settings.layout || "compact-1page";
-      document.getElementById("paperSizeSelect").value = examData.settings.paper_size || "auto";
       document.getElementById("fontSlider").value = examData.settings.font_size_pt || 8.5;
       document.getElementById("weightSelect").value = String(examData.settings.font_weight || 400);
       document.getElementById("spacingSlider").value = examData.settings.line_spacing || 1.2;
@@ -914,7 +914,6 @@ Return ONLY valid JSON matching this exact structure (no markdown fences):
   },
   "settings": {
     "layout": "compact-1page",
-    "paper_size": "auto",
     "font_size_pt": 8.5,
     "font_weight": 400,
     "line_spacing": 1.2,
@@ -925,6 +924,9 @@ Return ONLY valid JSON matching this exact structure (no markdown fences):
   "sections": [ ... ]
 }
 Each section object can include an optional "category" string (e.g. "A. Vocabulary and Structure", "B. Reading", "C. Translation", "D. Novel: The Old Man and the Sea", "E. Writing") WITHOUT the marks suffix—marks are calculated automatically from each section's "marks".
+NUMBERING RULES:
+- "id" MUST be a plain integer (1, 2, 3, ...), NEVER "sec_1" or strings.
+- Do NOT put leading numbers (like "1.", "2-", "1)") inside "title", "question", "prompt", or "statement" — the app adds numbering automatically.
 IMPORTANT: Do NOT leave answer fields empty. Fill in the correct model answer for every item:
 - For "mcq" & "translation_mcq": put the exact text of the correct option.
 - For "mcq_two": put BOTH correct options separated by a comma (e.g. "protect, conserve").
@@ -1017,7 +1019,6 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
 
     function updateDynamicPageStyle() {
       const layout = document.getElementById("layoutSelect").value;
-      const paperChoice = (document.getElementById("paperSizeSelect") || {}).value || "auto";
       const paperEl = document.getElementById("paper");
       let pageStyle = document.getElementById("dynamicPageStyle");
       if (!pageStyle) {
@@ -1036,27 +1037,24 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
       const sizes = {
         A4: { w: 297, h: 210 },
         B4: { w: 353, h: 250 },
-        A3: { w: 420, h: 297 },
-        legal: { w: 355.6, h: 215.9 }
+        A3: { w: 420, h: 297 }
       };
 
-      let chosen = paperChoice;
-      if (chosen === "auto") {
-        const pxPerMm = 3.7795;
-        paperEl.style.width = `${sizes.A4.w}mm`;
-        if (paperEl.scrollHeight <= (sizes.A4.h - 10) * pxPerMm) {
-          chosen = "A4";
+      const pxPerMm = 3.7795;
+      let chosen = "A4";
+      paperEl.style.width = `${sizes.A4.w}mm`;
+      if (paperEl.scrollHeight <= (sizes.A4.h - 10) * pxPerMm) {
+        chosen = "A4";
+      } else {
+        paperEl.style.width = `${sizes.B4.w}mm`;
+        if (paperEl.scrollHeight <= (sizes.B4.h - 10) * pxPerMm) {
+          chosen = "B4";
         } else {
-          paperEl.style.width = `${sizes.B4.w}mm`;
-          if (paperEl.scrollHeight <= (sizes.B4.h - 10) * pxPerMm) {
-            chosen = "B4";
-          } else {
-            chosen = "A3";
-          }
+          chosen = "A3";
         }
       }
 
-      const dim = sizes[chosen] || sizes.A4;
+      const dim = sizes[chosen];
       paperEl.style.width = `${dim.w}mm`;
       paperEl.style.minHeight = `${dim.h - 10}mm`;
       pageStyle.textContent = `@page { size: ${dim.w}mm ${dim.h}mm; margin: 4mm; }`;
@@ -1489,7 +1487,6 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
 
     function render() {
       const layout = document.getElementById("layoutSelect").value;
-      const paperSize = document.getElementById("paperSizeSelect").value;
       const fontPt = document.getElementById("fontSlider").value;
       const fontWeight = document.getElementById("weightSelect").value;
       const lineSpacing = document.getElementById("spacingSlider").value;
@@ -1506,7 +1503,6 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
       }
 
       examData.settings.layout = layout;
-      examData.settings.paper_size = paperSize;
       examData.settings.font_size_pt = parseFloat(fontPt);
       examData.settings.font_weight = parseInt(fontWeight, 10);
       examData.settings.line_spacing = parseFloat(lineSpacing);
@@ -1886,7 +1882,7 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
       URL.revokeObjectURL(url);
     }
 
-    ["layoutSelect", "paperSizeSelect", "fontSlider", "weightSelect", "spacingSlider", "showCategories", "showListen", "showAnswers", "modelInput"].forEach(id =>
+    ["layoutSelect", "fontSlider", "weightSelect", "spacingSlider", "showCategories", "showListen", "showAnswers", "modelInput"].forEach(id =>
       document.getElementById(id).addEventListener("input", render)
     );
   </script>
