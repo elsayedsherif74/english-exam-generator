@@ -474,13 +474,13 @@
     <div class="brand-badge">Elsherif Education Tools</div>
     <h1>Elsherif <span>Exam Studio</span></h1>
     <p class="subtitle">
-      Build custom bilingual (Arabic / English) exams from scratch, load a structured JSON file, or convert an exam image/PDF with AI (BYOK).
+      Build custom bilingual (Arabic / English) exams from scratch, load a structured JSON file, or convert multiple exam images/PDFs with AI (BYOK).
       Supports exam categories, 17 question types, auto-generated answer keys, drag-and-drop ordering, dual shuffler, and PDF/Word (.docx) export.
     </p>
 
     <div class="hero-actions">
       <button class="hero-btn primary" onclick="startNewExam()">+ Create New Exam</button>
-      <button class="hero-btn ai" onclick="openAIModal(true)">AI Import (Image / PDF)</button>
+      <button class="hero-btn ai" onclick="openAIModal(true)">AI Import (Images / PDF)</button>
       <button class="hero-btn secondary" onclick="document.getElementById('landingImportFile').click()">Load JSON File</button>
       <button class="hero-btn outline" onclick="downloadTemplateJSON()">Download JSON Template</button>
       <input id="landingImportFile" type="file" accept=".json" style="display:none" onchange="importJSON(event, true)" />
@@ -488,8 +488,8 @@
 
     <div class="feature-grid">
       <div class="feature-card">
-        <h3>1. JSON &amp; AI Import</h3>
-        <p>Upload a JSON file or convert an exam photo/PDF directly using your own Gemini API key stored safely in your browser.</p>
+        <h3>1. JSON &amp; Multi-Image AI Import</h3>
+        <p>Upload a JSON file or select one or multiple exam photos/PDFs to convert directly using your own Gemini API key stored safely in your browser.</p>
       </div>
       <div class="feature-card">
         <h3>2. Categories &amp; 17 Types</h3>
@@ -501,7 +501,7 @@
       </div>
       <div class="feature-card">
         <h3>4. Full-Page PDF &amp; Word Export</h3>
-        <p>Balanced two-column Landscape with automatic A4/B4/A3 sizing, plus Font Size, Font Weight, and Line Spacing controls.</p>
+        <p>Balanced two-column Landscape with Auto A4/B4/A3 sizing (or manual paper size), plus Font Size, Font Weight, and Line Spacing controls.</p>
       </div>
     </div>
 
@@ -511,7 +511,7 @@
         <div class="guide-step">
           <div class="step-num">1</div>
           <h4>Start Your Exam</h4>
-          <p>Click <strong>+ Create New Exam</strong> to build manually, <strong>Load JSON File</strong> to open a saved exam, or <strong>AI Import</strong> to convert a photo/PDF directly using your Gemini API key.</p>
+          <p>Click <strong>+ Create New Exam</strong> to build manually, <strong>Load JSON File</strong> to open a saved exam, or <strong>AI Import</strong> to convert one or more photos/PDFs directly using your Gemini API key.</p>
         </div>
         <div class="guide-step">
           <div class="step-num">2</div>
@@ -526,12 +526,12 @@
         <div class="guide-step">
           <div class="step-num">4</div>
           <h4>Export PDF / Word</h4>
-          <p>Choose <strong>1-Page Landscape</strong> (auto-fits A4, B4, or A3) or <strong>2-Page Portrait</strong>, then click <strong>Export PDF</strong>, <strong>Export Word (.docx)</strong>, or <strong>Save JSON</strong>.</p>
+          <p>Choose <strong>1-Page Landscape</strong> (with <strong>Paper</strong> set to Auto or A4/B4/A3/Legal) or <strong>2-Page Portrait</strong>, then click <strong>Export PDF</strong>, <strong>Export Word (.docx)</strong>, or <strong>Save JSON</strong>.</p>
         </div>
       </div>
       <div class="guide-tips">
         <span><strong>How to get a Gemini API Key (Free):</strong> Visit <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener">aistudio.google.com/api-keys</a>, sign in with your Google account, and click <strong>Create API key</strong>. On a shared or school computer, use a <strong>Private / Incognito tab</strong> so your key is not left saved after you close the browser.</span>
-        <span><strong>Tip (PDF Print):</strong> Set Margins to Minimum/None and Scale to 100%. Landscape automatically selects the best paper size (A4 → B4 → A3) to keep the exam on 1 page.</span>
+        <span><strong>Tip (PDF Print):</strong> Set Margins to Minimum/None and Scale to 100%. When Paper is set to Auto, Landscape selects the best paper size (A4 → B4 → A3) to keep the exam on 1 page.</span>
         <span><strong>Tip (JSON Template):</strong> Download the template and paste it into any AI tool to generate ready-to-load exams with answer keys.</span>
       </div>
     </div>
@@ -550,8 +550,17 @@
       </label>
       <label>Layout:
         <select id="layoutSelect">
-          <option value="compact-1page">1-Page Landscape (Auto Fit)</option>
+          <option value="compact-1page">1-Page Landscape (2 Cols)</option>
           <option value="spacious-2page">2-Page Portrait (1 Col)</option>
+        </select>
+      </label>
+      <label>Paper:
+        <select id="paperSizeSelect">
+          <option value="auto">Auto (Fit 1 Page)</option>
+          <option value="A4">A4</option>
+          <option value="A3">A3 (Large)</option>
+          <option value="B4">B4</option>
+          <option value="legal">Legal</option>
         </select>
       </label>
       <label>Font:
@@ -594,16 +603,16 @@
   <!-- ================= AI IMPORT MODAL (BYOK) ================= -->
   <div id="aiModal" class="modal-backdrop" onclick="if(event.target===this) closeAIModal()">
     <div class="modal-card">
-      <h2>AI Import from Image or PDF</h2>
+      <h2>AI Import from Images or PDF</h2>
       <p class="hint">
         Your Gemini API key is saved <strong>only in this browser's localStorage</strong> and is never stored in GitHub.
-        On shared computers, use a <strong>Private / Incognito tab</strong>.
+        You can select <strong>multiple images</strong> (e.g., page 1 &amp; page 2) or a PDF at once. On shared computers, use a <strong>Private / Incognito tab</strong>.
       </p>
       <label for="aiApiKey">Gemini API Key (BYOK)</label>
       <input id="aiApiKey" type="password" placeholder="AIza..." />
 
-      <label for="aiFileInput">Exam Image or PDF</label>
-      <input id="aiFileInput" type="file" accept="image/*,.pdf" />
+      <label for="aiFileInput">Exam Image(s) or PDF (Select 1 or more)</label>
+      <input id="aiFileInput" type="file" accept="image/*,.pdf" multiple />
 
       <div id="aiStatus" class="ai-status"></div>
 
@@ -615,7 +624,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "elsherif_exam_studio_v16";
+    const STORAGE_KEY = "elsherif_exam_studio_v17";
     const API_KEY_STORAGE = "elsherif_gemini_api_key";
 
     const blankExam = {
@@ -632,6 +641,7 @@
       },
       settings: {
         layout: "compact-1page",
+        paper_size: "auto",
         font_size_pt: 8.5,
         font_weight: 400,
         line_spacing: 1.2,
@@ -656,6 +666,7 @@
       },
       settings: {
         layout: "compact-1page",
+        paper_size: "auto",
         font_size_pt: 8.5,
         font_weight: 400,
         line_spacing: 1.2,
@@ -759,6 +770,7 @@
       if (parsed.header.show_grading_table === undefined) parsed.header.show_grading_table = true;
       parsed.settings = parsed.settings || {};
       if (!parsed.settings.layout) parsed.settings.layout = "compact-1page";
+      if (!parsed.settings.paper_size) parsed.settings.paper_size = "auto";
       if (parsed.settings.font_size_pt === undefined) parsed.settings.font_size_pt = 8.5;
       if (parsed.settings.font_weight === undefined) parsed.settings.font_weight = 400;
       if (parsed.settings.line_spacing === undefined) parsed.settings.line_spacing = 1.2;
@@ -811,6 +823,7 @@
     function syncToolbar() {
       document.getElementById("modelInput").value = examData.header.model_label || "A";
       document.getElementById("layoutSelect").value = examData.settings.layout || "compact-1page";
+      document.getElementById("paperSizeSelect").value = examData.settings.paper_size || "auto";
       document.getElementById("fontSlider").value = examData.settings.font_size_pt || 8.5;
       document.getElementById("weightSelect").value = String(examData.settings.font_weight || 400);
       document.getElementById("spacingSlider").value = examData.settings.line_spacing || 1.2;
@@ -841,7 +854,7 @@
       return totals;
     }
 
-    /* ================= AI IMPORT (BYOK GEMINI) ================= */
+    /* ================= AI IMPORT (BYOK GEMINI — MULTI-IMAGE / PDF) ================= */
     function openAIModal(fromLanding) {
       aiOpenFromLanding = Boolean(fromLanding);
       const savedKey = localStorage.getItem(API_KEY_STORAGE) || "";
@@ -878,27 +891,32 @@
 
     async function runAIImport() {
       const apiKey = document.getElementById("aiApiKey").value.trim();
-      const file = document.getElementById("aiFileInput").files[0];
+      const files = Array.from(document.getElementById("aiFileInput").files || []);
       const btn = document.getElementById("aiConvertBtn");
 
       if (!apiKey) {
         setAIStatus("error", "Please enter your Gemini API key.");
         return;
       }
-      if (!file) {
-        setAIStatus("error", "Please choose an exam image or PDF file.");
+      if (!files.length) {
+        setAIStatus("error", "Please choose at least one exam image or PDF file.");
         return;
       }
 
       localStorage.setItem(API_KEY_STORAGE, apiKey);
       btn.disabled = true;
-      setAIStatus("info", "Reading file, extracting exam structure, and generating model answers...");
+      setAIStatus("info", `Reading ${files.length} file(s), extracting exam structure, and generating model answers...`);
 
       try {
-        const base64Data = await fileToBase64(file);
-        const mimeType = file.type || (file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg");
+        const fileParts = await Promise.all(
+          files.map(async (file) => {
+            const base64Data = await fileToBase64(file);
+            const mimeType = file.type || (file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg");
+            return { inline_data: { mime_type: mimeType, data: base64Data } };
+          })
+        );
 
-        const prompt = `Extract the complete exam from this image/PDF AND SOLVE EVERY QUESTION to provide a complete, accurate model Answer Key.
+        const prompt = `Extract the complete exam across ALL provided image(s)/PDF page(s) in order, combine them into one unified exam JSON, AND SOLVE EVERY QUESTION to provide a complete, accurate model Answer Key.
 Return ONLY valid JSON matching this exact structure (no markdown fences):
 {
   "header": {
@@ -914,6 +932,7 @@ Return ONLY valid JSON matching this exact structure (no markdown fences):
   },
   "settings": {
     "layout": "compact-1page",
+    "paper_size": "auto",
     "font_size_pt": 8.5,
     "font_weight": 400,
     "line_spacing": 1.2,
@@ -963,10 +982,7 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             contents: [{
-              parts: [
-                { text: prompt },
-                { inline_data: { mime_type: mimeType, data: base64Data } }
-              ]
+              parts: [{ text: prompt }, ...fileParts]
             }],
             generationConfig: {
               responseMimeType: "application/json"
@@ -990,14 +1006,14 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
         normalizeExam(parsed);
         examData = parsed;
         saveState();
-        setAIStatus("ok", "Exam & Answer Key imported successfully! Loading...");
+        setAIStatus("ok", `Exam & Answer Key imported from ${files.length} file(s)! Loading...`);
         setTimeout(() => {
           closeAIModal();
           if (aiOpenFromLanding) showApp();
           else { syncToolbar(); renderEditor(); render(); }
         }, 400);
       } catch (err) {
-        setAIStatus("error", err.message || "Could not convert the file.");
+        setAIStatus("error", err.message || "Could not convert the file(s).");
       } finally {
         btn.disabled = false;
       }
@@ -1019,6 +1035,7 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
 
     function updateDynamicPageStyle() {
       const layout = document.getElementById("layoutSelect").value;
+      const paperChoice = (document.getElementById("paperSizeSelect") || {}).value || "auto";
       const paperEl = document.getElementById("paper");
       let pageStyle = document.getElementById("dynamicPageStyle");
       if (!pageStyle) {
@@ -1037,24 +1054,27 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
       const sizes = {
         A4: { w: 297, h: 210 },
         B4: { w: 353, h: 250 },
-        A3: { w: 420, h: 297 }
+        A3: { w: 420, h: 297 },
+        legal: { w: 355.6, h: 215.9 }
       };
 
-      const pxPerMm = 3.7795;
-      let chosen = "A4";
-      paperEl.style.width = `${sizes.A4.w}mm`;
-      if (paperEl.scrollHeight <= (sizes.A4.h - 10) * pxPerMm) {
-        chosen = "A4";
-      } else {
-        paperEl.style.width = `${sizes.B4.w}mm`;
-        if (paperEl.scrollHeight <= (sizes.B4.h - 10) * pxPerMm) {
-          chosen = "B4";
+      let chosen = paperChoice;
+      if (chosen === "auto") {
+        const pxPerMm = 3.7795;
+        paperEl.style.width = `${sizes.A4.w}mm`;
+        if (paperEl.scrollHeight <= (sizes.A4.h - 10) * pxPerMm) {
+          chosen = "A4";
         } else {
-          chosen = "A3";
+          paperEl.style.width = `${sizes.B4.w}mm`;
+          if (paperEl.scrollHeight <= (sizes.B4.h - 10) * pxPerMm) {
+            chosen = "B4";
+          } else {
+            chosen = "A3";
+          }
         }
       }
 
-      const dim = sizes[chosen];
+      const dim = sizes[chosen] || sizes.A4;
       paperEl.style.width = `${dim.w}mm`;
       paperEl.style.minHeight = `${dim.h - 10}mm`;
       pageStyle.textContent = `@page { size: ${dim.w}mm ${dim.h}mm; margin: 4mm; }`;
@@ -1487,6 +1507,7 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
 
     function render() {
       const layout = document.getElementById("layoutSelect").value;
+      const paperSize = document.getElementById("paperSizeSelect").value;
       const fontPt = document.getElementById("fontSlider").value;
       const fontWeight = document.getElementById("weightSelect").value;
       const lineSpacing = document.getElementById("spacingSlider").value;
@@ -1503,6 +1524,7 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
       }
 
       examData.settings.layout = layout;
+      examData.settings.paper_size = paperSize;
       examData.settings.font_size_pt = parseFloat(fontPt);
       examData.settings.font_weight = parseInt(fontWeight, 10);
       examData.settings.line_spacing = parseFloat(lineSpacing);
@@ -1882,7 +1904,7 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
       URL.revokeObjectURL(url);
     }
 
-    ["layoutSelect", "fontSlider", "weightSelect", "spacingSlider", "showCategories", "showListen", "showAnswers", "modelInput"].forEach(id =>
+    ["layoutSelect", "paperSizeSelect", "fontSlider", "weightSelect", "spacingSlider", "showCategories", "showListen", "showAnswers", "modelInput"].forEach(id =>
       document.getElementById(id).addEventListener("input", render)
     );
   </script>
