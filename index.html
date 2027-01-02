@@ -110,8 +110,74 @@
       color: #cbd5e1;
       line-height: 1.5;
     }
+
+    /* How to Use Guide */
+    .guide-section {
+      max-width: 960px;
+      width: 100%;
+      margin-top: 32px;
+      background: rgba(19, 28, 49, 0.85);
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 24px;
+      text-align: left;
+    }
+    .guide-section h2 {
+      margin: 0 0 16px;
+      font-size: 18px;
+      color: #f8fafc;
+      text-align: center;
+    }
+    .guide-section h2 span { color: var(--gold-light); }
+    .guide-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+    .guide-step {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--gold);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    .guide-step h4 {
+      margin: 0 0 6px;
+      font-size: 13.5px;
+      color: #f8fafc;
+    }
+    .guide-step p {
+      margin: 0;
+      font-size: 12.2px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+    .guide-tips {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #1e293b;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .guide-tips strong { color: var(--gold-light); }
+
     .landing-footer {
-      margin-top: 36px;
+      margin-top: 30px;
       font-size: 12px;
       color: #64748b;
     }
@@ -407,7 +473,7 @@
     <h1>Elsherif <span>Exam Studio</span></h1>
     <p class="subtitle">
       Build custom bilingual (Arabic / English) exams from scratch, load a structured JSON file, or convert an exam image/PDF with AI (BYOK).
-      Supports exam categories, 17 question types, drag-and-drop ordering, dual shuffler, answer keys, and print-ready PDF or editable Word (.docx) export.
+      Supports exam categories, 17 question types, auto-generated answer keys, drag-and-drop ordering, dual shuffler, and PDF/Word (.docx) export.
     </p>
 
     <div class="hero-actions">
@@ -434,6 +500,37 @@
       <div class="feature-card">
         <h3>4. Full-Page PDF &amp; Word Export</h3>
         <p>Balanced two-column Landscape with Auto A4/B4/A3 sizing, plus Font Size, Font Weight, and Line Spacing controls.</p>
+      </div>
+    </div>
+
+    <div class="guide-section">
+      <h2>How to Use <span>Elsherif Exam Studio</span></h2>
+      <div class="guide-steps">
+        <div class="guide-step">
+          <div class="step-num">1</div>
+          <h4>Start Your Exam</h4>
+          <p>Click <strong>+ Create New Exam</strong> to build manually, <strong>Load JSON File</strong> to open a saved exam, or <strong>AI Import</strong> to convert a photo/PDF directly using your Gemini API key.</p>
+        </div>
+        <div class="guide-step">
+          <div class="step-num">2</div>
+          <h4>Edit &amp; Organize</h4>
+          <p>Use the left sidebar to edit headers, toggle <strong>Seat No. / Secret No. / Grading Table</strong>, group questions with <strong>Category Headers</strong>, and drag the <strong>⋮⋮</strong> handle to reorder items.</p>
+        </div>
+        <div class="guide-step">
+          <div class="step-num">3</div>
+          <h4>Shuffle &amp; Style</h4>
+          <p>Generate models (A/B) with <strong>Shuffle Items</strong> or <strong>Shuffle Whole Order</strong>. Adjust <strong>Font</strong>, <strong>Weight</strong>, <strong>Spacing</strong>, and toggle <strong>Categories</strong>, <strong>Listening Text</strong>, or <strong>Answer Key</strong>.</p>
+        </div>
+        <div class="guide-step">
+          <div class="step-num">4</div>
+          <h4>Export PDF / Word</h4>
+          <p>Choose <strong>1-Page Landscape</strong> (with <strong>Auto</strong> A4/B4/A3 sizing) or <strong>2-Page Portrait</strong>, then click <strong>Export PDF</strong>, <strong>Export Word (.docx)</strong>, or <strong>Save JSON</strong>.</p>
+        </div>
+      </div>
+      <div class="guide-tips">
+        <span><strong>Tip (PDF Print):</strong> Set Paper Size to A4, Margins to Minimum/None, and Scale to 100%.</span>
+        <span><strong>Tip (AI Key):</strong> Your Gemini API key is saved only in your browser's localStorage and never uploaded to GitHub.</span>
+        <span><strong>Tip (JSON Template):</strong> Download the template and paste it into any AI tool to generate ready-to-load exams with answer keys.</span>
       </div>
     </div>
 
@@ -507,7 +604,7 @@
       <h2>AI Import from Image or PDF</h2>
       <p class="hint">
         Your Gemini API key is saved <strong>only in this browser's localStorage</strong> and is never stored in GitHub.
-        Upload an exam photo or PDF to convert it to JSON and load it automatically.
+        Upload an exam photo or PDF to extract questions <strong>and generate the ready Answer Key</strong> automatically.
       </p>
       <label for="aiApiKey">Gemini API Key (BYOK)</label>
       <input id="aiApiKey" type="password" placeholder="AIza..." />
@@ -525,7 +622,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "elsherif_exam_studio_v14";
+    const STORAGE_KEY = "elsherif_exam_studio_v15";
     const API_KEY_STORAGE = "elsherif_gemini_api_key";
 
     const blankExam = {
@@ -795,13 +892,14 @@
 
       localStorage.setItem(API_KEY_STORAGE, apiKey);
       btn.disabled = true;
-      setAIStatus("info", "Reading file and extracting exam structure with Gemini...");
+      setAIStatus("info", "Reading file, extracting exam structure, and generating model answers...");
 
       try {
         const base64Data = await fileToBase64(file);
         const mimeType = file.type || (file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg");
 
-        const prompt = `Extract the complete exam from this image/PDF and return ONLY valid JSON matching this exact structure (no markdown fences):
+        const prompt = `Extract the complete exam from this image/PDF AND SOLVE EVERY QUESTION to provide a complete, accurate model Answer Key.
+Return ONLY valid JSON matching this exact structure (no markdown fences):
 {
   "header": {
     "governorate": "...",
@@ -827,23 +925,34 @@
   "sections": [ ... ]
 }
 Each section object can include an optional "category" string (e.g. "A. Vocabulary and Structure", "B. Reading", "C. Translation", "D. Novel: The Old Man and the Sea", "E. Writing") WITHOUT the marks suffix—marks are calculated automatically from each section's "marks".
+IMPORTANT: Do NOT leave answer fields empty. Fill in the correct model answer for every item:
+- For "mcq" & "translation_mcq": put the exact text of the correct option.
+- For "mcq_two": put BOTH correct options separated by a comma (e.g. "protect, conserve").
+- For "correct_form", "rewrite", "reorder", "punctuate", "listening_complete": put the exact correct word or full sentence.
+- For "listening_tf": put "T" or "F".
+- For "dialogue": fill "answer" for every blank turn.
+- For "read_match": put the matching key (e.g. "1-b, 2-a").
+- For "reading" & "story": fill "answer" for every MCQ and open-ended question.
+- For "novel": provide concise model answers for each question.
+- For "translation": fill both "to_arabic_answer" (natural Arabic) and "to_english_answer" (natural English).
+- For "fill_box": list the answers in order separated by " / ".
 Use only these section "type" values and their fields:
-- "mcq": { id, category, type, marks, title, items: [{ question, options: [4 strings], answer: "" }] }
-- "mcq_two": { id, category, type, marks, title, items: [{ question, options: [5 strings], answer: "" }] }
-- "correct_form": { id, category, type, marks, title, items: [{ prompt, answer: "" }] }
-- "rewrite": { id, category, type, marks, title, items: [{ prompt, cue, answer: "" }] }
-- "reorder": { id, category, type, marks, title, items: [{ words: [], answer: "" }] }
-- "listening_tf": { id, category, type, marks, title, passage, items: [{ statement, answer: "" }] }
-- "listening_complete": { id, category, type, marks, title, passage, items: [{ prompt, answer: "" }] }
-- "dialogue": { id, category, type, marks, title, context, turns: [{ speaker, text, is_blank, answer: "" }] }
-- "read_match": { id, category, type, marks, title, column_a: [], column_b: [], answer: "" }
-- "reading": { id, category, type, marks, title, passage, show_a, show_b, mcq: [{ question, options: [4 strings], answer: "" }], open: [{ question, answer: "" }] }
-- "fill_box": { id, category, type, marks, title, word_bank: [], text, answer: "" }
-- "novel": { id, category, type, marks, title, novel_title, items: [{ question, answer: "" }] }
-- "story": { id, category, type, marks, title, story_title, show_a, show_b, mcq: [{ question, options: [4 strings], answer: "" }], open: [{ question, answer: "" }] }
-- "translation": { id, category, type, marks, title, show_a, show_b, to_arabic, to_arabic_answer: "", to_english, to_english_answer: "" }
-- "translation_mcq": { id, category, type, marks, title, direction: "ar_to_en" | "en_to_ar", items: [{ prompt, options: [4 strings], answer: "" }] }
-- "punctuate": { id, category, type, marks, title, items: [{ prompt, answer: "" }] }
+- "mcq": { id, category, type, marks, title, items: [{ question, options: [4 strings], answer }] }
+- "mcq_two": { id, category, type, marks, title, items: [{ question, options: [5 strings], answer }] }
+- "correct_form": { id, category, type, marks, title, items: [{ prompt, answer }] }
+- "rewrite": { id, category, type, marks, title, items: [{ prompt, cue, answer }] }
+- "reorder": { id, category, type, marks, title, items: [{ words: [], answer }] }
+- "listening_tf": { id, category, type, marks, title, passage, items: [{ statement, answer }] }
+- "listening_complete": { id, category, type, marks, title, passage, items: [{ prompt, answer }] }
+- "dialogue": { id, category, type, marks, title, context, turns: [{ speaker, text, is_blank, answer }] }
+- "read_match": { id, category, type, marks, title, column_a: [], column_b: [], answer }
+- "reading": { id, category, type, marks, title, passage, show_a, show_b, mcq: [{ question, options: [4 strings], answer }], open: [{ question, answer }] }
+- "fill_box": { id, category, type, marks, title, word_bank: [], text, answer }
+- "novel": { id, category, type, marks, title, novel_title, items: [{ question, answer }] }
+- "story": { id, category, type, marks, title, story_title, show_a, show_b, mcq: [{ question, options: [4 strings], answer }], open: [{ question, answer }] }
+- "translation": { id, category, type, marks, title, show_a, show_b, to_arabic, to_arabic_answer, to_english, to_english_answer }
+- "translation_mcq": { id, category, type, marks, title, direction: "ar_to_en" | "en_to_ar", items: [{ prompt, options: [4 strings], answer }] }
+- "punctuate": { id, category, type, marks, title, items: [{ prompt, answer }] }
 - "writing": { id, category, type, marks, title, topic, guiding_elements: [], lines: 4, answer: "" }
 Preserve all Arabic and English text accurately. Set show_a/show_b to false if that part is absent.`;
 
@@ -879,7 +988,7 @@ Preserve all Arabic and English text accurately. Set show_a/show_b to false if t
         normalizeExam(parsed);
         examData = parsed;
         saveState();
-        setAIStatus("ok", "Exam imported successfully! Loading...");
+        setAIStatus("ok", "Exam & Answer Key imported successfully! Loading...");
         setTimeout(() => {
           closeAIModal();
           if (aiOpenFromLanding) showApp();
